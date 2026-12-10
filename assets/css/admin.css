@@ -72,6 +72,27 @@
 	color: #0064e6;
 }
 
+.webdmitriev-map-field__title {
+	display: block;
+	margin-bottom: 4px;
+	color: #1d2327;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.webdmitriev-map-field label.webdmitriev-map-checkbox {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 8px 0 0;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.webdmitriev-map-checkbox input[type="checkbox"] {
+	margin: 0;
+}
+
 .webdmitriev-map-field input[type="text"],
 .webdmitriev-map-field input[type="url"],
 .webdmitriev-map-field input[type="number"],

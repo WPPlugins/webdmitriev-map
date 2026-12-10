@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
- * Version:           2.3.0
+ * Version:           2.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '2.3.0';
+	const VERSION            = '2.4.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -64,10 +64,13 @@ final class WebDmitriev_Map_Plugin {
 
 	private function __construct() {
 		add_action( 'init', array( $this, 'register_shortcode' ), 20 );
+		add_action( 'init', array( $this, 'register_block' ), 25 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_frontend_assets' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_menu', array( $this, 'register_admin_page' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+		add_filter( 'allowed_block_types_all', array( $this, 'filter_allowed_block_types' ), 10, 1 );
+		add_filter( 'block_categories_all', array( $this, 'register_block_category' ), 10, 1 );
 		add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'add_settings_link' ) );
 	}
 
@@ -83,6 +86,7 @@ final class WebDmitriev_Map_Plugin {
 			'height_unit'   => 'px',
 			'map_style'     => 'standard',
 			'marker_icon'   => '',
+			'block_enabled' => true,
 		);
 	}
 
@@ -103,6 +107,94 @@ final class WebDmitriev_Map_Plugin {
 		if ( ! shortcode_exists( 'clinic_map' ) ) {
 			add_shortcode( 'clinic_map', array( $this, 'render_shortcode' ) );
 		}
+	}
+
+	public function register_block() {
+		if ( ! function_exists( 'register_block_type' ) ) {
+			return;
+		}
+
+		wp_register_script(
+			'webdmitriev-map-block-editor',
+			plugins_url( 'assets/js/block-editor.js', __FILE__ ),
+			array( 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-block-editor', 'wp-components' ),
+			(string) filemtime( plugin_dir_path( __FILE__ ) . 'assets/js/block-editor.js' ),
+			true
+		);
+
+		wp_localize_script(
+			'webdmitriev-map-block-editor',
+			'WebDmitrievMapBlock',
+			array(
+				'settingsUrl' => admin_url( 'admin.php?page=webdmitriev-map' ),
+			)
+		);
+
+		wp_set_script_translations( 'webdmitriev-map-block-editor', 'webdmitriev-map', plugin_dir_path( __FILE__ ) . 'languages' );
+
+		register_block_type(
+			__DIR__ . '/block.json',
+			array(
+				'render_callback' => array( $this, 'render_block' ),
+			)
+		);
+	}
+
+	public function render_block( $attributes ) {
+		$atts = array();
+
+		if ( isset( $attributes['height'] ) && '' !== trim( (string) $attributes['height'] ) ) {
+			$atts['height'] = $attributes['height'];
+		}
+
+		if ( isset( $attributes['heightUnit'] ) && in_array( $attributes['heightUnit'], array( 'px', '%' ), true ) ) {
+			$atts['height_unit'] = $attributes['heightUnit'];
+		}
+
+		if ( isset( $attributes['zoom'] ) && is_numeric( $attributes['zoom'] ) ) {
+			$atts['zoom'] = absint( $attributes['zoom'] );
+		}
+
+		$html = $this->render_shortcode( $atts );
+
+		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
+			return sprintf( '<div %s>%s</div>', get_block_wrapper_attributes(), $html );
+		}
+
+		return $html;
+	}
+
+	public function filter_allowed_block_types( $allowed ) {
+		$settings = $this->get_settings();
+
+		if ( ! empty( $settings['block_enabled'] ) ) {
+			return $allowed;
+		}
+
+		if ( ! is_array( $allowed ) ) {
+			$allowed = array_keys( WP_Block_Type_Registry::get_instance()->get_all_registered() );
+		}
+
+		return array_values( array_diff( $allowed, array( 'webdmitriev-map/map' ) ) );
+	}
+
+	public function register_block_category( $categories ) {
+		foreach ( $categories as $category ) {
+			if ( isset( $category['slug'] ) && 'kiwi-blocks' === $category['slug'] ) {
+				return $categories;
+			}
+		}
+
+		array_unshift(
+			$categories,
+			array(
+				'slug'  => 'kiwi-blocks',
+				'title' => __( 'Kiwi blocks', 'webdmitriev-map' ),
+				'icon'  => null,
+			)
+		);
+
+		return $categories;
 	}
 
 	public function register_frontend_assets() {
@@ -165,7 +257,11 @@ final class WebDmitriev_Map_Plugin {
 		if (
 			! is_admin() &&
 			$post instanceof WP_Post &&
-			( has_shortcode( $post->post_content, 'webdmitriev_map' ) || has_shortcode( $post->post_content, 'clinic_map' ) )
+			(
+				has_shortcode( $post->post_content, 'webdmitriev_map' ) ||
+				has_shortcode( $post->post_content, 'clinic_map' ) ||
+				( function_exists( 'has_block' ) && has_block( 'webdmitriev-map/map', $post ) )
+			)
 		) {
 			wp_enqueue_style( 'webdmitriev-map-frontend' );
 			wp_enqueue_script( 'webdmitriev-map-frontend' );
@@ -315,6 +411,8 @@ final class WebDmitriev_Map_Plugin {
 				$output['marker_icon'] = $icon_url;
 			}
 		}
+
+		$output['block_enabled'] = ! empty( $input['block_enabled'] );
 
 		return $output;
 	}
@@ -513,6 +611,15 @@ final class WebDmitriev_Map_Plugin {
 								<option value="contrast" <?php selected( $map_style, 'contrast' ); ?>><?php esc_html_e( 'High contrast', 'webdmitriev-map' ); ?></option>
 							</select>
 							<p class="description"><?php esc_html_e( 'Changes only the map tiles. The marker, popup, and controls keep their colors.', 'webdmitriev-map' ); ?></p>
+						</div>
+
+						<div class="webdmitriev-map-field">
+							<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Gutenberg block', 'webdmitriev-map' ); ?></span>
+							<label class="webdmitriev-map-checkbox" for="webdmitriev-map-block-enabled">
+								<input type="checkbox" id="webdmitriev-map-block-enabled" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[block_enabled]" value="1" <?php checked( ! empty( $settings['block_enabled'] ) ); ?>>
+								<span><?php esc_html_e( 'Show the block in the editor inserter', 'webdmitriev-map' ); ?></span>
+							</label>
+							<p class="description"><?php esc_html_e( 'If you only use the shortcode, hide the block from the inserter. Maps already added as blocks keep working.', 'webdmitriev-map' ); ?></p>
 						</div>
 					</section>
 

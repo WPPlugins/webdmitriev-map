@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,7 @@ The plugin uses Leaflet and OpenStreetMap tiles. Leaflet is bundled locally, no 
 
 Features:
 
+* Gutenberg block with per-block height and zoom overrides and wide/full alignment.
 * One shared location with a custom name, address, and destination link.
 * Custom marker icon: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library or paste an image URL. The default pin icon is used when no custom image is set.
 * The marker icon frame is fixed at 40x48 px; custom images are fitted into it and the size cannot be changed.
@@ -150,6 +151,15 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 
 == Changelog ==
 
+= 2.4.0 =
+
+* Added a Gutenberg block with an editor placeholder, a kiwi mascot icon badge, height and zoom controls.
+* Blocks are grouped under the shared "Kiwi blocks" category used across the WebDmitriev plugin family.
+* Per-block height and zoom overrides, plus wide and full alignment support.
+* Added a setting to hide the block from the editor inserter for shortcode-only sites. Existing blocks keep working.
+* Frontend styles now load early when the map is added as a block.
+* The shortcode remains fully supported; the block and the shortcode share the same renderer.
+
 = 2.3.0 =
 
 * Added a customizable marker icon: choose an image from the Media Library or paste an image URL.
@@ -196,6 +206,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.4.0 =
+
+Adds a Gutenberg block in the Kiwi blocks category. Existing shortcodes keep working unchanged.
 
 = 2.3.0 =
 

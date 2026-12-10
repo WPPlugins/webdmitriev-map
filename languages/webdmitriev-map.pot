@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.3.0\n"
+"Project-Id-Version: WebDmitriev Map 2.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
-"POT-Creation-Date: 2026-12-09 17:30+0800\n"
+"POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -220,5 +220,65 @@ msgstr ""
 
 #: webdmitriev-map.php:472
 msgid "PNG, JPG, WEBP, GIF, or SVG, recommended size 40x48 px. The image is fitted into the fixed 40x48 px frame; the icon size cannot be changed."
+msgstr ""
+
+#: block.json
+msgid "Display the shared location map."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Map display"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Height"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Leave empty to use the value from the plugin settings."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Default"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Reset to use the value from the plugin settings."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Location"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "The block displays the shared location. Edit its name, address, coordinates, and marker icon on the plugin settings page."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Edit location"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Kiwi Map"
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "The live map is shown on the frontend."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Gutenberg block"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Show the block in the editor inserter"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "If you only use the shortcode, hide the block from the inserter. Maps already added as blocks keep working."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Kiwi blocks"
 msgstr ""
 
