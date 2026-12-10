@@ -27,6 +27,10 @@
 	filter: saturate(1.15) contrast(1.12);
 }
 
+.webdmitriev-map--style-dark .leaflet-tile-pane {
+	filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+}
+
 .webdmitriev-map__popup-source {
 	display: none !important;
 }
@@ -90,6 +94,19 @@
 
 .webdmitriev-map__lazy:hover .webdmitriev-map__lazy-action {
 	background: #004da8;
+}
+
+.webdmitriev-map--style-dark .webdmitriev-map__lazy {
+	background: #1a1d21;
+	color: #c3c7cb;
+}
+
+.webdmitriev-map--style-dark .webdmitriev-map__lazy:hover {
+	background: #23272c;
+}
+
+.webdmitriev-map--style-dark .webdmitriev-map__lazy-title {
+	color: #e8eaed;
 }
 
 .webdmitriev-map__noscript {

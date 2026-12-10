@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.5.0\n"
+"Project-Id-Version: WebDmitriev Map 2.5.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -148,6 +148,10 @@ msgstr ""
 
 #: webdmitriev-map.php:465
 msgid "High contrast"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Dark"
 msgstr ""
 
 #: webdmitriev-map.php:467
@@ -309,5 +313,25 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "Text of the placeholder button. Leave empty to use the default \"Load map\"."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Search for an address"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Search"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Searching…"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "No results found."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "The search request failed. Try again."
 msgstr ""
 

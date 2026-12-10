@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
- * Version:           2.5.0
+ * Version:           2.5.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '2.5.0';
+	const VERSION            = '2.5.1';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -442,7 +442,7 @@ final class WebDmitriev_Map_Plugin {
 	}
 
 	private function normalize_map_style( $style ) {
-		$styles = array( 'standard', 'grayscale', 'light', 'contrast' );
+		$styles = array( 'standard', 'grayscale', 'light', 'contrast', 'dark' );
 
 		return is_string( $style ) && in_array( $style, $styles, true ) ? $style : 'standard';
 	}
@@ -526,6 +526,10 @@ final class WebDmitriev_Map_Plugin {
 				'selectIconButton' => __( 'Use this icon', 'webdmitriev-map' ),
 				'defaultIconAlt'  => __( 'Default marker icon', 'webdmitriev-map' ),
 				'customIconAlt'   => __( 'Custom marker icon', 'webdmitriev-map' ),
+				'geocodeSearching'  => __( 'Searching…', 'webdmitriev-map' ),
+				'geocodeNoResults'  => __( 'No results found.', 'webdmitriev-map' ),
+				'geocodeError'      => __( 'The search request failed. Try again.', 'webdmitriev-map' ),
+				'geocodeLanguage'   => str_replace( '_', '-', get_locale() ),
 			)
 		);
 	}
@@ -629,6 +633,7 @@ final class WebDmitriev_Map_Plugin {
 								<option value="grayscale" <?php selected( $map_style, 'grayscale' ); ?>><?php esc_html_e( 'Grayscale', 'webdmitriev-map' ); ?></option>
 								<option value="light" <?php selected( $map_style, 'light' ); ?>><?php esc_html_e( 'Soft', 'webdmitriev-map' ); ?></option>
 								<option value="contrast" <?php selected( $map_style, 'contrast' ); ?>><?php esc_html_e( 'High contrast', 'webdmitriev-map' ); ?></option>
+								<option value="dark" <?php selected( $map_style, 'dark' ); ?>><?php esc_html_e( 'Dark', 'webdmitriev-map' ); ?></option>
 							</select>
 							<p class="description"><?php esc_html_e( 'Changes only the map tiles. The marker, popup, and controls keep their colors.', 'webdmitriev-map' ); ?></p>
 						</div>
@@ -650,7 +655,7 @@ final class WebDmitriev_Map_Plugin {
 							</label>
 							<p class="description"><?php esc_html_e( 'Shows a privacy-friendly placeholder instead of the map. OpenStreetMap tiles are requested only when a visitor chooses to load the map.', 'webdmitriev-map' ); ?></p>
 
-							<div class="webdmitriev-map-field webdmitriev-map-field--nested">
+							<div class="webdmitriev-map-field webdmitriev-map-field--nested" data-webdmitriev-map-lazy-label-field<?php echo empty( $settings['lazy_load'] ) ? ' hidden' : ''; ?>>
 								<label for="webdmitriev-map-lazy-button-label"><?php esc_html_e( 'Button label', 'webdmitriev-map' ); ?></label>
 								<input type="text" id="webdmitriev-map-lazy-button-label" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[lazy_button_label]" value="<?php echo esc_attr( $settings['lazy_button_label'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Load map', 'webdmitriev-map' ); ?>">
 								<p class="description"><?php esc_html_e( 'Text of the placeholder button. Leave empty to use the default "Load map".', 'webdmitriev-map' ); ?></p>
@@ -666,6 +671,12 @@ final class WebDmitriev_Map_Plugin {
 							</div>
 							<span class="webdmitriev-map-admin__live"><span aria-hidden="true"></span> <?php esc_html_e( 'Automatic coordinates', 'webdmitriev-map' ); ?></span>
 						</div>
+						<div class="webdmitriev-map-geocode">
+							<label class="screen-reader-text" for="webdmitriev-map-geocode-input"><?php esc_html_e( 'Search for an address', 'webdmitriev-map' ); ?></label>
+							<input type="text" id="webdmitriev-map-geocode-input" class="regular-text" placeholder="<?php echo esc_attr__( 'Search for an address', 'webdmitriev-map' ); ?>" data-webdmitriev-map-geocode-input>
+							<button type="button" class="button" data-webdmitriev-map-geocode-submit><?php esc_html_e( 'Search', 'webdmitriev-map' ); ?></button>
+						</div>
+						<div class="webdmitriev-map-geocode-results" data-webdmitriev-map-geocode-results hidden></div>
 						<div id="webdmitriev-map-admin-map" class="webdmitriev-map-admin__map webdmitriev-map--style-<?php echo esc_attr( $map_style ); ?>" role="application" aria-label="<?php echo esc_attr__( 'Location coordinate picker', 'webdmitriev-map' ); ?>"></div>
 						<div class="webdmitriev-map-admin__shortcode">
 							<div>

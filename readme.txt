@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,9 +24,10 @@ Features:
 * The marker icon frame is fixed at 40x48 px; custom images are fitted into it and the size cannot be changed.
 * Manual latitude and longitude fields with decimal-comma support.
 * Interactive coordinate picker: click the map or drag the marker.
+* Address search in the picker: type an address and jump the marker to a found location (OpenStreetMap Nominatim, admin-side only).
 * Configurable zoom from 1 to 19.
 * Map height in pixels or percent.
-* Standard, grayscale, soft, and high-contrast tile appearance presets with live administrator preview.
+* Standard, grayscale, soft, high-contrast, and dark tile appearance presets with live administrator preview.
 * Per-shortcode height and zoom overrides.
 * Accessible marker, popup, controls, and map label.
 * Responsive layout and reduced-motion support.
@@ -132,6 +133,18 @@ This plugin connects visitors' and administrators' browsers to the public OpenSt
 OpenStreetMap tile usage policy:
 https://operations.osmfoundation.org/policies/tiles/
 
+The plugin also connects the administrator's browser to the Nominatim geocoding service:
+
+* Service: Nominatim search API (OpenStreetMap).
+* Endpoint: `https://nominatim.openstreetmap.org/search`.
+* Purpose: finding coordinates for a typed address in the administrator coordinate picker.
+* When requests occur: only in the plugin settings page, only when the administrator submits the address search form. No requests are made while typing, and the service is never contacted on frontend pages.
+* Data involved: the search query typed by the administrator and normal HTTP connection metadata, such as IP address and browser user agent, are processed by the service to return matching places. The plugin does not send the configured location name, address, or destination link to this service.
+* API key or account: not required.
+
+Nominatim usage policy:
+https://operations.osmfoundation.org/policies/nominatim/
+
 OpenStreetMap Foundation privacy policy:
 https://osmfoundation.org/wiki/Privacy_Policy
 
@@ -151,6 +164,13 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 2.5.1 =
+
+* Added address search (geocoding via OpenStreetMap Nominatim) to the administrator coordinate picker: type an address, pick from up to five results, and the marker moves to the found location.
+* Search results are localized to the site language; Nominatim is documented in the External services section.
+* Added a Dark tile appearance preset with a matching dark lazy-loading placeholder.
+* The custom button label field is now shown only when lazy loading is enabled.
 
 = 2.5.0 =
 
@@ -217,6 +237,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.5.1 =
+
+Adds address search to the coordinate picker and a Dark map appearance preset. All settings keep their current values.
 
 = 2.5.0 =
 

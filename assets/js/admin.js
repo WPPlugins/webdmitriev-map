@@ -4,6 +4,7 @@
 	strings = strings || {};
 
 	var adminMarker = null;
+	var adminMap = null;
 
 	function parseCoordinate(value) {
 		var normalized = String(value).trim().replace(',', '.');
@@ -87,7 +88,7 @@
 	function initMapStyle() {
 		var styleField = document.getElementById('webdmitriev-map-style');
 		var container = document.getElementById('webdmitriev-map-admin-map');
-		var styles = ['standard', 'grayscale', 'light', 'contrast'];
+		var styles = ['standard', 'grayscale', 'light', 'contrast', 'dark'];
 
 		if (!styleField || !container) {
 			return;
@@ -128,6 +129,7 @@
 		var map = L.map(container).setView([latitude, longitude], zoom);
 		map.attributionControl.setPrefix(false);
 		utils.createTiles().addTo(map);
+		adminMap = map;
 
 		var iconField = document.getElementById('webdmitriev-map-icon');
 		var marker = L.marker([latitude, longitude], {
@@ -247,12 +249,152 @@
 		iconField.addEventListener('input', refreshPreview);
 	}
 
+	function initGeocodeSearch() {
+		var input = document.querySelector('[data-webdmitriev-map-geocode-input]');
+		var submit = document.querySelector('[data-webdmitriev-map-geocode-submit]');
+		var resultsBox = document.querySelector('[data-webdmitriev-map-geocode-results]');
+		var latitudeField = document.getElementById('webdmitriev-map-latitude');
+		var longitudeField = document.getElementById('webdmitriev-map-longitude');
+
+		if (!input || !submit || !resultsBox || !latitudeField || !longitudeField) {
+			return;
+		}
+
+		var searching = false;
+
+		function showStatus(text) {
+			resultsBox.innerHTML = '';
+			var status = document.createElement('p');
+			status.className = 'webdmitriev-map-geocode-results__status';
+			status.setAttribute('role', 'status');
+			status.textContent = text;
+			resultsBox.appendChild(status);
+			resultsBox.hidden = false;
+		}
+
+		function hideResults() {
+			resultsBox.hidden = true;
+			resultsBox.innerHTML = '';
+		}
+
+		function chooseResult(item) {
+			var latitude = parseFloat(item.lat);
+			var longitude = parseFloat(item.lon);
+
+			if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+				return;
+			}
+
+			latitudeField.value = latitude.toFixed(7);
+			longitudeField.value = longitude.toFixed(7);
+
+			if (adminMarker && adminMap && window.L) {
+				var position = window.L.latLng(latitude, longitude);
+				adminMarker.setLatLng(position);
+				adminMap.setView(position, Math.max(adminMap.getZoom(), 16));
+			}
+
+			hideResults();
+			input.focus();
+		}
+
+		function renderResults(items) {
+			resultsBox.innerHTML = '';
+			var list = document.createElement('ul');
+			list.className = 'webdmitriev-map-geocode-results__list';
+
+			items.forEach(function (item) {
+				var entry = document.createElement('li');
+				var button = document.createElement('button');
+				button.type = 'button';
+				button.textContent = item.display_name;
+				button.addEventListener('click', function () {
+					chooseResult(item);
+				});
+				entry.appendChild(button);
+				list.appendChild(entry);
+			});
+
+			resultsBox.appendChild(list);
+			resultsBox.hidden = false;
+		}
+
+		function search() {
+			var query = input.value.trim();
+
+			if (!query || searching) {
+				return;
+			}
+
+			searching = true;
+			submit.disabled = true;
+			showStatus(strings.geocodeSearching || 'Searching…');
+
+			var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(query);
+			if (strings.geocodeLanguage) {
+				url += '&accept-language=' + encodeURIComponent(strings.geocodeLanguage);
+			}
+
+			fetch(url).then(function (response) {
+				if (!response.ok) {
+					throw new Error('HTTP ' + response.status);
+				}
+				return response.json();
+			}).then(function (items) {
+				if (!items || !items.length) {
+					showStatus(strings.geocodeNoResults || 'No results found.');
+				} else {
+					renderResults(items);
+				}
+			}).catch(function () {
+				showStatus(strings.geocodeError || 'The search request failed. Try again.');
+			}).finally(function () {
+				searching = false;
+				submit.disabled = false;
+			});
+		}
+
+		submit.addEventListener('click', search);
+		input.addEventListener('keydown', function (event) {
+			if (event.key === 'Enter') {
+				event.preventDefault();
+				search();
+			}
+			if (event.key === 'Escape') {
+				hideResults();
+			}
+		});
+		document.addEventListener('click', function (event) {
+			if (!resultsBox.hidden && !resultsBox.contains(event.target) && event.target !== input && event.target !== submit) {
+				hideResults();
+			}
+		});
+	}
+
+	function initLazyToggle() {
+		var checkbox = document.getElementById('webdmitriev-map-lazy-load');
+		var labelField = document.querySelector('[data-webdmitriev-map-lazy-label-field]');
+
+		if (!checkbox || !labelField) {
+			return;
+		}
+
+		function syncLabelField() {
+			labelField.hidden = !checkbox.checked;
+		}
+
+		checkbox.addEventListener('change', syncLabelField);
+		syncLabelField();
+	}
+
 	function init() {
 		initMapStyle();
 		initMap();
 		initCopyButton();
 		initHeightUnit();
 		initIconPicker();
+		initLazyToggle();
+		initGeocodeSearch();
 	}
 
 	if (document.readyState === 'loading') {
