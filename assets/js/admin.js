@@ -838,13 +838,45 @@
 			card.marker = createMarker(card);
 		});
 
-		if (mapState.cards.length > 1) {
-			var group = L.featureGroup(mapState.cards.map(function (card) {
+		var fitCheckbox = document.getElementById('webdmitriev-map-fit-bounds');
+
+		function fitAllMarkers() {
+			var markers = mapState.cards.map(function (card) {
 				return card.marker;
-			}));
+			}).filter(Boolean);
+
+			if (markers.length < 2) {
+				return;
+			}
+
+			var group = L.featureGroup(markers);
 			map.fitBounds(group.getBounds(), {
 				padding: [24, 24],
-				maxZoom: zoom
+				maxZoom: parseInt(zoomField.value, 10) || 16
+			});
+		}
+
+		function centerOnMain() {
+			var coords = mapState.cards.length ? getCardCoords(mapState.cards[0]) : null;
+
+			if (coords) {
+				map.setView([coords.lat, coords.lng], parseInt(zoomField.value, 10) || 16);
+			}
+		}
+
+		if (!fitCheckbox || fitCheckbox.checked) {
+			fitAllMarkers();
+		} else {
+			centerOnMain();
+		}
+
+		if (fitCheckbox) {
+			fitCheckbox.addEventListener('change', function () {
+				if (fitCheckbox.checked) {
+					fitAllMarkers();
+				} else {
+					centerOnMain();
+				}
 			});
 		}
 

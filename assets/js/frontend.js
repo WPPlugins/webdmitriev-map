@@ -81,7 +81,7 @@
 			markers.push(marker);
 		});
 
-		if (markers.length > 1) {
+		if (markers.length > 1 && element.dataset.fitBounds !== 'false') {
 			var group = L.featureGroup(markers);
 			map.fitBounds(group.getBounds(), {
 				padding: [24, 24],

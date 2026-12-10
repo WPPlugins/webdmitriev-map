@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.0
+Stable tag: 3.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ Features:
 * Manual latitude and longitude fields with decimal-comma support.
 * Interactive coordinate picker with all markers on one map: open a location to make it active, then click the map, drag its marker, or use the address search. A banner always shows which location is being edited.
 * Address search in the picker: type an address and jump the active marker to a found location (OpenStreetMap Nominatim, admin-side only).
-* The frontend automatically fits the map view to show all markers.
+* The frontend automatically fits the map view to show all markers; optionally it can center on the main location at the configured zoom instead — useful when markers are far apart.
 * Configurable zoom from 1 to 19.
 * Map height in pixels or percent.
 * Standard, grayscale, soft, high-contrast, and dark tile appearance presets with live administrator preview.
@@ -132,6 +132,7 @@ The public tile service is a shared community resource with usage limits and no 
 3. Privacy-friendly lazy loading: the map loads only after a visitor clicks the placeholder.
 4. The frontend popup with the description and social links.
 5. The Dark appearance preset on the frontend.
+6. Global map settings: zoom, height, appearance presets, map view, Gutenberg block, lazy loading, and Schema.org markup.
 
 == External services ==
 
@@ -178,6 +179,10 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 3.3.0 =
+
+* New "Map view" setting: choose between fitting all markers into the map view (default) or centering on the main (first) location at the configured zoom — useful when markers are in different cities. The administrator coordinate picker follows the setting live.
 
 = 3.2.0 =
 
@@ -283,6 +288,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 3.3.0 =
+
+Adds the "Map view" setting for maps with far-apart markers. The default keeps the current behavior, so existing maps look unchanged.
 
 = 3.2.0 =
 

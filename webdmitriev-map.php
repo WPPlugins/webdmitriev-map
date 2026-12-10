@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with multiple customizable locations and marker icons, an interactive coordinate picker, and a shortcode.
- * Version:           3.2.0
+ * Version:           3.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '3.2.0';
+	const VERSION            = '3.3.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -104,6 +104,7 @@ final class WebDmitriev_Map_Plugin {
 			'height'            => 400,
 			'height_unit'       => 'px',
 			'map_style'         => 'standard',
+			'fit_bounds'        => true,
 			'block_enabled'     => true,
 			'lazy_load'         => false,
 			'lazy_button_label' => '',
@@ -472,6 +473,7 @@ final class WebDmitriev_Map_Plugin {
 			data-clinic-map
 			data-locations="<?php echo esc_attr( wp_json_encode( $locations_data ) ); ?>"
 			data-zoom="<?php echo esc_attr( $zoom ); ?>"
+			data-fit-bounds="<?php echo esc_attr( ! empty( $settings['fit_bounds'] ) ? 'true' : 'false' ); ?>"
 			<?php if ( $lazy ) : ?>
 				data-lazy="true"
 			<?php endif; ?>
@@ -599,6 +601,7 @@ final class WebDmitriev_Map_Plugin {
 			'height_unit'       => $height_unit,
 			'height'            => '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) ),
 			'map_style'         => $this->normalize_map_style( isset( $input['map_style'] ) ? $input['map_style'] : $current['map_style'] ),
+			'fit_bounds'        => ! empty( $input['fit_bounds'] ),
 			'block_enabled'     => ! empty( $input['block_enabled'] ),
 			'lazy_load'         => ! empty( $input['lazy_load'] ),
 			'lazy_button_label' => isset( $input['lazy_button_label'] ) ? sanitize_text_field( $input['lazy_button_label'] ) : '',
@@ -912,6 +915,15 @@ final class WebDmitriev_Map_Plugin {
 								<option value="dark" <?php selected( $map_style, 'dark' ); ?>><?php esc_html_e( 'Dark', 'webdmitriev-map' ); ?></option>
 							</select>
 							<p class="description"><?php esc_html_e( 'Changes only the map tiles. The marker, popup, and controls keep their colors.', 'webdmitriev-map' ); ?></p>
+						</div>
+
+						<div class="webdmitriev-map-field">
+							<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Map view', 'webdmitriev-map' ); ?></span>
+							<label class="webdmitriev-map-checkbox" for="webdmitriev-map-fit-bounds">
+								<input type="checkbox" id="webdmitriev-map-fit-bounds" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[fit_bounds]" value="1" <?php checked( ! empty( $settings['fit_bounds'] ) ); ?>>
+								<span><?php esc_html_e( 'Fit the map to show all markers', 'webdmitriev-map' ); ?></span>
+							</label>
+							<p class="description"><?php esc_html_e( 'Turn off to center the map on the main (first) location at the configured zoom. Useful when markers are far apart.', 'webdmitriev-map' ); ?></p>
 						</div>
 
 						<div class="webdmitriev-map-field">

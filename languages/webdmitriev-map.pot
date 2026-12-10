@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 3.2.0\n"
+"Project-Id-Version: WebDmitriev Map 3.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -433,4 +433,16 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "Duplicate location"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Map view"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Fit the map to show all markers"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Turn off to center the map on the main (first) location at the configured zoom. Useful when markers are far apart."
 msgstr ""
