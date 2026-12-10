@@ -184,6 +184,45 @@
 	color: #004da8;
 }
 
+.webdmitriev-map-popup__description {
+	color: #3c434a;
+	font-size: 14px;
+}
+
+.webdmitriev-map-popup__social {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 2px;
+}
+
+.webdmitriev-map-popup__social-link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: #3c434a;
+	transition: background-color 160ms ease-out;
+}
+
+.webdmitriev-map-popup__social-link:hover {
+	background: #f0f0f1;
+}
+
+.webdmitriev-map-popup__social-link:focus-visible {
+	outline: 3px solid #0064e6;
+	outline-offset: 2px;
+}
+
+.webdmitriev-map-popup__social-link img {
+	display: block;
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+}
+
 .webdmitriev-map .leaflet-control-zoom a,
 .webdmitriev-map .leaflet-popup-close-button {
 	transition: background-color 160ms ease-out, color 160ms ease-out;

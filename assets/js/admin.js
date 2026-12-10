@@ -249,6 +249,91 @@
 		iconField.addEventListener('input', refreshPreview);
 	}
 
+	function initSocialLinks() {
+		var container = document.querySelector('[data-webdmitriev-map-social]');
+
+		if (!container) {
+			return;
+		}
+
+		var rowsBox = container.querySelector('[data-webdmitriev-map-social-rows]');
+		var addButton = container.querySelector('[data-webdmitriev-map-social-add]');
+		var template = document.querySelector('[data-webdmitriev-map-social-template]');
+
+		if (!rowsBox || !addButton || !template) {
+			return;
+		}
+
+		var nextIndex = rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').length;
+
+		function bindRow(row) {
+			var iconInput = row.querySelector('[data-webdmitriev-map-social-icon]');
+			var preview = row.querySelector('[data-webdmitriev-map-social-preview]');
+			var selectButton = row.querySelector('[data-webdmitriev-map-social-select]');
+			var removeButton = row.querySelector('[data-webdmitriev-map-social-remove]');
+
+			function refreshPreview() {
+				var url = iconInput.value.trim().replace(/["'<>\\]/g, '');
+				preview.innerHTML = url !== '' ? '<img src="' + url + '" alt="">' : '';
+			}
+
+			selectButton.addEventListener('click', function () {
+				if (!window.wp || !wp.media) {
+					return;
+				}
+
+				var frame = wp.media({
+					title: strings.selectIconTitle || 'Select marker icon',
+					button: {
+						text: strings.selectIconButton || 'Use this icon'
+					},
+					library: {
+						type: 'image'
+					},
+					multiple: false
+				});
+
+				frame.on('select', function () {
+					var attachment = frame.state().get('selection').first().toJSON();
+
+					if (attachment && attachment.url) {
+						iconInput.value = attachment.url;
+						refreshPreview();
+					}
+				});
+
+				frame.open();
+			});
+
+			removeButton.addEventListener('click', function () {
+				row.remove();
+			});
+
+			iconInput.addEventListener('input', refreshPreview);
+			iconInput.addEventListener('change', refreshPreview);
+		}
+
+		rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').forEach(bindRow);
+
+		addButton.addEventListener('click', function () {
+			if (rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').length >= 6) {
+				return;
+			}
+
+			var fragment = template.content.cloneNode(true);
+			var row = fragment.querySelector('[data-webdmitriev-map-social-row]');
+
+			row.querySelectorAll('[name]').forEach(function (field) {
+				field.name = field.name.replace(/__INDEX__/g, String(nextIndex));
+			});
+
+			nextIndex += 1;
+			rowsBox.appendChild(row);
+			bindRow(row);
+			row.querySelector('[data-webdmitriev-map-social-icon]').focus();
+		});
+	}
+
 	function initGeocodeSearch() {
 		var input = document.querySelector('[data-webdmitriev-map-geocode-input]');
 		var submit = document.querySelector('[data-webdmitriev-map-geocode-submit]');
@@ -395,6 +480,7 @@
 		initIconPicker();
 		initLazyToggle();
 		initGeocodeSearch();
+		initSocialLinks();
 	}
 
 	if (document.readyState === 'loading') {

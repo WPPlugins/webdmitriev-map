@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
- * Version:           2.5.1
+ * Version:           2.6.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '2.5.1';
+	const VERSION            = '2.6.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -79,6 +79,8 @@ final class WebDmitriev_Map_Plugin {
 			'location_name' => __( 'My location', 'webdmitriev-map' ),
 			'address'       => '',
 			'link'          => '',
+			'description'   => '',
+			'social_links'  => array(),
 			'latitude'      => 55.751244,
 			'longitude'     => 37.618423,
 			'zoom'          => 16,
@@ -337,8 +339,32 @@ final class WebDmitriev_Map_Plugin {
 				<?php if ( '' !== $settings['address'] ) : ?>
 					<span class="webdmitriev-map-popup__address clinic-map-popup__address"><?php echo esc_html( $settings['address'] ); ?></span>
 				<?php endif; ?>
+				<?php if ( '' !== $settings['description'] ) : ?>
+					<span class="webdmitriev-map-popup__description"><?php echo nl2br( esc_html( $settings['description'] ) ); ?></span>
+				<?php endif; ?>
 				<?php if ( '' !== $settings['link'] ) : ?>
 					<a class="webdmitriev-map-popup__link clinic-map-popup__link" href="<?php echo esc_url( $settings['link'] ); ?>"><?php esc_html_e( 'View location details', 'webdmitriev-map' ); ?></a>
+				<?php endif; ?>
+				<?php if ( ! empty( $settings['social_links'] ) && is_array( $settings['social_links'] ) ) : ?>
+					<span class="webdmitriev-map-popup__social">
+						<?php foreach ( $settings['social_links'] as $social ) : ?>
+							<?php
+							$social_url  = isset( $social['url'] ) ? $social['url'] : '';
+							$social_host = wp_parse_url( $social_url, PHP_URL_HOST );
+							$social_host = is_string( $social_host ) ? $social_host : $social_url;
+							if ( '' === $social_url ) {
+								continue;
+							}
+							?>
+							<a class="webdmitriev-map-popup__social-link" href="<?php echo esc_url( $social_url ); ?>"<?php echo ! empty( $social['new_tab'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?> aria-label="<?php echo esc_attr( $social_host ); ?>">
+								<?php if ( ! empty( $social['icon'] ) ) : ?>
+									<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="" loading="lazy">
+								<?php else : ?>
+									<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10.59 13.41a1 1 0 0 0 1.41 1.41 3.98 3.98 0 0 0 5.66 0l3-3a4 4 0 1 0-5.66-5.66l-1.44 1.44a1 1 0 0 0 1.41 1.41l1.44-1.44a2 2 0 1 1 2.83 2.83l-3 3a2 2 0 0 1-2.83 0 1 1 0 0 0-1.41 1.41ZM13.41 10.59a1 1 0 0 0-1.41-1.41 3.98 3.98 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.44-1.44a1 1 0 1 0-1.41-1.41l-1.44 1.44a2 2 0 1 1-2.83-2.83l3-3a2 2 0 0 1 2.83 0 1 1 0 0 0 1.41-1.41Z" fill="currentColor"/></svg>
+								<?php endif; ?>
+							</a>
+						<?php endforeach; ?>
+					</span>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -378,6 +404,9 @@ final class WebDmitriev_Map_Plugin {
 		$output['address'] = isset( $input['address'] ) ? sanitize_text_field( $input['address'] ) : '';
 		$link              = isset( $input['link'] ) && is_string( $input['link'] ) ? trim( $input['link'] ) : '';
 		$output['link']    = esc_url_raw( $link );
+
+		$output['description'] = isset( $input['description'] ) ? sanitize_textarea_field( $input['description'] ) : '';
+		$output['social_links'] = $this->sanitize_social_links( isset( $input['social_links'] ) ? $input['social_links'] : array() );
 
 		$latitude = $this->normalize_coordinate( isset( $input['latitude'] ) ? $input['latitude'] : '' );
 		if ( null === $latitude || $latitude < -90 || $latitude > 90 ) {
@@ -433,6 +462,39 @@ final class WebDmitriev_Map_Plugin {
 
 		$lazy_label = isset( $input['lazy_button_label'] ) ? sanitize_text_field( $input['lazy_button_label'] ) : '';
 		$output['lazy_button_label'] = $lazy_label;
+
+		return $output;
+	}
+
+	private function sanitize_social_links( $links ) {
+		$output = array();
+
+		if ( ! is_array( $links ) ) {
+			return $output;
+		}
+
+		foreach ( $links as $link ) {
+			if ( ! is_array( $link ) ) {
+				continue;
+			}
+
+			$icon = isset( $link['icon'] ) && is_string( $link['icon'] ) ? esc_url_raw( trim( $link['icon'] ) ) : '';
+			$url  = isset( $link['url'] ) && is_string( $link['url'] ) ? esc_url_raw( trim( $link['url'] ) ) : '';
+
+			if ( '' === $url ) {
+				continue;
+			}
+
+			$output[] = array(
+				'icon'    => $icon,
+				'url'     => $url,
+				'new_tab' => ! empty( $link['new_tab'] ),
+			);
+
+			if ( count( $output ) >= 6 ) {
+				break;
+			}
+		}
 
 		return $output;
 	}
@@ -573,6 +635,52 @@ final class WebDmitriev_Map_Plugin {
 							<label for="webdmitriev-map-link"><?php esc_html_e( 'Location page URL', 'webdmitriev-map' ); ?></label>
 							<input type="url" id="webdmitriev-map-link" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[link]" value="<?php echo esc_attr( $settings['link'] ); ?>" class="regular-text" placeholder="https://example.com/location/">
 							<p class="description"><?php esc_html_e( 'If filled in, the popup will include a link to this page.', 'webdmitriev-map' ); ?></p>
+						</div>
+
+						<div class="webdmitriev-map-field">
+							<label for="webdmitriev-map-description"><?php esc_html_e( 'Description', 'webdmitriev-map' ); ?></label>
+							<textarea id="webdmitriev-map-description" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[description]" rows="3" class="large-text"><?php echo esc_textarea( $settings['description'] ); ?></textarea>
+							<p class="description"><?php esc_html_e( 'Shown in the popup below the address.', 'webdmitriev-map' ); ?></p>
+						</div>
+
+						<div class="webdmitriev-map-field">
+							<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Social links', 'webdmitriev-map' ); ?></span>
+							<div class="webdmitriev-map-social" data-webdmitriev-map-social>
+								<div class="webdmitriev-map-social__rows" data-webdmitriev-map-social-rows>
+									<?php foreach ( $settings['social_links'] as $index => $social ) : ?>
+										<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
+											<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true">
+												<?php if ( '' !== $social['icon'] ) : ?>
+													<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="">
+												<?php endif; ?>
+											</span>
+											<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][icon]" value="<?php echo esc_attr( $social['icon'] ); ?>" placeholder="<?php echo esc_attr__( 'Icon URL', 'webdmitriev-map' ); ?>" data-webdmitriev-map-social-icon>
+											<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
+											<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][url]" value="<?php echo esc_attr( $social['url'] ); ?>" placeholder="https://">
+											<label class="webdmitriev-map-social__tab">
+												<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][new_tab]" value="1" <?php checked( ! empty( $social['new_tab'] ) ); ?>>
+												<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
+											</label>
+											<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
+										</div>
+									<?php endforeach; ?>
+								</div>
+								<button type="button" class="button" data-webdmitriev-map-social-add><?php esc_html_e( 'Add social link', 'webdmitriev-map' ); ?></button>
+								<p class="description"><?php esc_html_e( 'Icons with links shown in the popup, up to 6. Rows without a link are not saved.', 'webdmitriev-map' ); ?></p>
+							</div>
+							<template data-webdmitriev-map-social-template>
+								<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
+									<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true"></span>
+									<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][icon]" value="" placeholder="<?php echo esc_attr__( 'Icon URL', 'webdmitriev-map' ); ?>" data-webdmitriev-map-social-icon>
+									<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
+									<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][url]" value="" placeholder="https://">
+									<label class="webdmitriev-map-social__tab">
+										<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][new_tab]" value="1">
+										<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
+									</label>
+									<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
+								</div>
+							</template>
 						</div>
 
 						<div class="webdmitriev-map-field webdmitriev-map-field--icon">

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.5.1\n"
+"Project-Id-Version: WebDmitriev Map 2.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -333,5 +333,41 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "The search request failed. Try again."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Description"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Shown in the popup below the address."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Social links"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Icon URL"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Select"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "New tab"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Remove social link"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Add social link"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Icons with links shown in the popup, up to 6. Rows without a link are not saved."
 msgstr ""
 

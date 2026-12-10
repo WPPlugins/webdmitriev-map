@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.5.1
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,7 +19,8 @@ The plugin uses Leaflet and OpenStreetMap tiles. Leaflet is bundled locally, no 
 Features:
 
 * Gutenberg block with per-block height and zoom overrides and wide/full alignment.
-* One shared location with a custom name, address, and destination link.
+* One shared location with a custom name, address, destination link, and a multiline description.
+* Social links in the popup: up to 6 icons with links, each optionally opening in a new tab.
 * Custom marker icon: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library or paste an image URL. The default pin icon is used when no custom image is set.
 * The marker icon frame is fixed at 40x48 px; custom images are fitted into it and the size cannot be changed.
 * Manual latitude and longitude fields with decimal-comma support.
@@ -116,8 +117,11 @@ The public tile service is a shared community resource with usage limits and no 
 
 == Screenshots ==
 
-1. Settings page: location details, custom marker icon, and the interactive coordinate picker.
-2. The map on the frontend with the location popup.
+1. Settings page: location details, a multiline description, and social links with icons.
+2. Address search in the coordinate picker: type an address and pick from the results.
+3. Privacy-friendly lazy loading: the map loads only after a visitor clicks the placeholder.
+4. The frontend popup with the description and social links.
+5. The Dark appearance preset on the frontend.
 
 == External services ==
 
@@ -164,6 +168,12 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 2.6.0 =
+
+* Extended the marker popup: added a multiline description field shown below the address.
+* Added social links to the popup: up to 6 rows with a custom icon (Media Library or URL), a link, and an optional "open in a new tab" toggle per row.
+* Social links are keyboard accessible, labeled with their domain, and use `rel="noopener noreferrer"` when opening in a new tab.
 
 = 2.5.1 =
 
@@ -237,6 +247,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.6.0 =
+
+Adds a description field and social links with icons to the marker popup. The popup stays unchanged until the new fields are filled in.
 
 = 2.5.1 =
 
