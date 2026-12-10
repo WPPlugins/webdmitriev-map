@@ -330,7 +330,10 @@
 			nextIndex += 1;
 			rowsBox.appendChild(row);
 			bindRow(row);
-			row.querySelector('[data-webdmitriev-map-social-icon]').focus();
+			var urlField = row.querySelector('input[type="url"]');
+			if (urlField) {
+				urlField.focus();
+			}
 		});
 	}
 

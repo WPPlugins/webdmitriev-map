@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -169,6 +169,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 
 == Changelog ==
 
+= 2.6.1 =
+
+* Simplified the social links editor: the icon is now picked only through the Media Library, and the redundant icon URL field was removed. Existing icons are kept.
+
 = 2.6.0 =
 
 * Extended the marker popup: added a multiline description field shown below the address.
@@ -247,6 +251,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.6.1 =
+
+Simplifies the social links editor; all saved icons and links stay in place.
 
 = 2.6.0 =
 

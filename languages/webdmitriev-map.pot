@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.6.0\n"
+"Project-Id-Version: WebDmitriev Map 2.6.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -345,10 +345,6 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "Social links"
-msgstr ""
-
-#: webdmitriev-map.php
-msgid "Icon URL"
 msgstr ""
 
 #: webdmitriev-map.php
