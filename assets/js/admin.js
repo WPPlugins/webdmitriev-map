@@ -19,27 +19,31 @@
 	}
 
 	function copyText(text) {
-		if (navigator.clipboard && window.isSecureContext) {
-			return navigator.clipboard.writeText(text);
+		function fallback() {
+			return new Promise(function (resolve, reject) {
+				var textarea = document.createElement('textarea');
+				textarea.value = text;
+				textarea.setAttribute('readonly', '');
+				textarea.style.position = 'fixed';
+				textarea.style.opacity = '0';
+				document.body.appendChild(textarea);
+				textarea.select();
+
+				if (document.execCommand('copy')) {
+					resolve();
+				} else {
+					reject(new Error('Copy failed'));
+				}
+
+				document.body.removeChild(textarea);
+			});
 		}
 
-		return new Promise(function (resolve, reject) {
-			var textarea = document.createElement('textarea');
-			textarea.value = text;
-			textarea.setAttribute('readonly', '');
-			textarea.style.position = 'fixed';
-			textarea.style.opacity = '0';
-			document.body.appendChild(textarea);
-			textarea.select();
+		if (navigator.clipboard && window.isSecureContext) {
+			return navigator.clipboard.writeText(text).catch(fallback);
+		}
 
-			if (document.execCommand('copy')) {
-				resolve();
-			} else {
-				reject(new Error('Copy failed'));
-			}
-
-			document.body.removeChild(textarea);
-		});
+		return fallback();
 	}
 
 	function initCopyButton() {
@@ -248,7 +252,6 @@
 		mapState.cards.forEach(function (card, index) {
 			var up = card.el.querySelector('[data-webdmitriev-map-location-up]');
 			var down = card.el.querySelector('[data-webdmitriev-map-location-down]');
-			var numEl = card.el.querySelector('[data-webdmitriev-map-location-num]');
 
 			if (up) {
 				up.disabled = index === 0;
@@ -256,10 +259,41 @@
 			if (down) {
 				down.disabled = index === mapState.cards.length - 1;
 			}
-			if (numEl) {
-				numEl.textContent = String(index + 1);
-			}
 		});
+	}
+
+	function generateLocationId() {
+		var alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+		var existing = {};
+
+		document.querySelectorAll('[data-webdmitriev-map-location-id-input]').forEach(function (input) {
+			existing[input.value] = true;
+		});
+
+		var id = '';
+		do {
+			id = '';
+			for (var i = 0; i < 6; i++) {
+				id += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+			}
+		} while (existing[id]);
+
+		return id;
+	}
+
+	function assignLocationId(el) {
+		var id = generateLocationId();
+		var idInput = el.querySelector('[data-webdmitriev-map-location-id-input]');
+		var idEl = el.querySelector('[data-webdmitriev-map-location-id]');
+
+		if (idInput) {
+			idInput.value = id;
+		}
+		if (idEl) {
+			idEl.textContent = id;
+		}
+
+		return id;
 	}
 
 	function nextLocationIndex() {
@@ -409,6 +443,9 @@
 				rowsBox.appendChild(row);
 			});
 		}
+
+		// The duplicate gets a fresh ID: IDs must stay unique across locations.
+		assignLocationId(el);
 
 		card.el.parentNode.insertBefore(el, card.el.nextElementSibling);
 
@@ -651,6 +688,25 @@
 		var downButton = el.querySelector('[data-webdmitriev-map-location-down]');
 		var removeButton = el.querySelector('[data-webdmitriev-map-location-remove]');
 		var duplicateButton = el.querySelector('[data-webdmitriev-map-location-duplicate]');
+		var copyIdButton = el.querySelector('[data-webdmitriev-map-location-copy-id]');
+		var idInput = el.querySelector('[data-webdmitriev-map-location-id-input]');
+
+		if (copyIdButton && idInput) {
+			copyIdButton.addEventListener('click', function () {
+				var id = idInput.value.trim();
+
+				if (!id) {
+					return;
+				}
+
+				copyText(id).then(function () {
+					copyIdButton.classList.add('is-copied');
+					window.setTimeout(function () {
+						copyIdButton.classList.remove('is-copied');
+					}, 1600);
+				});
+			});
+		}
 
 		if (duplicateButton) {
 			duplicateButton.addEventListener('click', function () {
@@ -725,6 +781,8 @@
 					}
 				});
 			});
+
+			assignLocationId(el);
 
 			container.appendChild(el);
 

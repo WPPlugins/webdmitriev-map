@@ -129,14 +129,12 @@
 						initialOpen: false
 					},
 						el(TextControl, {
-							label: __('Location number', 'webdmitriev-map'),
-							help: __('Show one location instead of all. Numbers match the list on the settings page; 0 or empty shows all locations.', 'webdmitriev-map'),
-							type: 'number',
-							min: 0,
+							label: __('Location ID', 'webdmitriev-map'),
+							help: __('Show one location instead of all. Copy the ID next to the location on the settings page; empty shows all locations.', 'webdmitriev-map'),
 							value: attributes.location,
 							onChange: function (value) {
-								var num = parseInt(value, 10);
-								setAttributes({ location: Number.isFinite(num) && num > 0 ? num : undefined });
+								var id = (value || '').trim();
+								setAttributes({ location: id !== '' ? id : undefined });
 							}
 						}),
 						el('p', { className: 'webdmitriev-map-block__note' },

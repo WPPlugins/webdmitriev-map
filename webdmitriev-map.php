@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with multiple customizable locations and marker icons, an interactive coordinate picker, and a shortcode.
- * Version:           3.1.0
+ * Version:           3.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '3.1.0';
+	const VERSION            = '3.2.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -86,6 +86,7 @@ final class WebDmitriev_Map_Plugin {
 
 	public function default_location() {
 		return array(
+			'id'           => '',
 			'name'         => __( 'My location', 'webdmitriev-map' ),
 			'address'      => '',
 			'link'         => '',
@@ -160,9 +161,39 @@ final class WebDmitriev_Map_Plugin {
 			$locations = array( $this->default_location() );
 		}
 
+		// Every location gets a stable unique ID (used by the "location" shortcode
+		// attribute) so that reordering or removing locations never breaks existing maps.
+		$needs_save = false;
+		$used_ids   = array();
+		foreach ( $locations as $i => $location ) {
+			$id = is_string( $location['id'] ) ? strtolower( trim( $location['id'] ) ) : '';
+
+			if ( '' === $id || ! preg_match( '/^[a-z0-9]{4,32}$/', $id ) || isset( $used_ids[ $id ] ) ) {
+				$id                  = $this->generate_location_id( $used_ids );
+				$locations[ $i ]['id'] = $id;
+				$needs_save          = true;
+			}
+
+			$used_ids[ $id ] = true;
+		}
+
 		$settings['locations'] = $locations;
 
+		if ( $needs_save && ! $this->migrating ) {
+			$this->migrating = true;
+			update_option( self::OPTION_NAME, $settings );
+			$this->migrating = false;
+		}
+
 		return $settings;
+	}
+
+	private function generate_location_id( $used_ids = array() ) {
+		do {
+			$id = strtolower( wp_generate_password( 6, false, false ) );
+		} while ( isset( $used_ids[ $id ] ) );
+
+		return $id;
 	}
 
 	public function register_shortcode() {
@@ -220,8 +251,8 @@ final class WebDmitriev_Map_Plugin {
 			$atts['zoom'] = absint( $attributes['zoom'] );
 		}
 
-		if ( isset( $attributes['location'] ) && is_numeric( $attributes['location'] ) && (int) $attributes['location'] > 0 ) {
-			$atts['location'] = absint( $attributes['location'] );
+		if ( isset( $attributes['location'] ) && '' !== trim( (string) $attributes['location'] ) ) {
+			$atts['location'] = sanitize_text_field( (string) $attributes['location'] );
 		}
 
 		$html = $this->render_shortcode( $atts );
@@ -386,11 +417,26 @@ final class WebDmitriev_Map_Plugin {
 
 		$locations = $settings['locations'];
 
-		// The "location" attribute (1-based, matches the numbers on the settings page)
-		// limits the map to a single location. An unknown number falls back to all locations.
-		$location_num = absint( $atts['location'] );
-		if ( $location_num >= 1 && isset( $locations[ $location_num - 1 ] ) ) {
-			$locations = array( $locations[ $location_num - 1 ] );
+		// The "location" attribute limits the map to a single location by its stable ID
+		// (shown next to each location on the settings page). Unknown values fall back
+		// to all locations; plain numbers from 3.1.0 keep working as list positions.
+		$location_query = is_scalar( $atts['location'] ) ? trim( (string) $atts['location'] ) : '';
+		if ( '' !== $location_query ) {
+			$matched = false;
+			foreach ( $locations as $candidate ) {
+				if ( isset( $candidate['id'] ) && $candidate['id'] === $location_query ) {
+					$locations = array( $candidate );
+					$matched   = true;
+					break;
+				}
+			}
+
+			if ( ! $matched && ctype_digit( $location_query ) ) {
+				$position = absint( $location_query );
+				if ( $position >= 1 && isset( $locations[ $position - 1 ] ) ) {
+					$locations = array( $locations[ $position - 1 ] );
+				}
+			}
 		}
 
 		if ( ! empty( $settings['schema_enabled'] ) ) {
@@ -561,10 +607,16 @@ final class WebDmitriev_Map_Plugin {
 		);
 
 		if ( isset( $input['locations'] ) && is_array( $input['locations'] ) ) {
+			$used_ids = array();
 			foreach ( $input['locations'] as $location ) {
 				$sanitized = $this->sanitize_location( $location, count( $output['locations'] ) + 1 );
 
 				if ( null !== $sanitized ) {
+					if ( '' === $sanitized['id'] || isset( $used_ids[ $sanitized['id'] ] ) ) {
+						$sanitized['id'] = $this->generate_location_id( $used_ids );
+					}
+					$used_ids[ $sanitized['id'] ] = true;
+
 					$output['locations'][] = $sanitized;
 				}
 
@@ -636,7 +688,13 @@ final class WebDmitriev_Map_Plugin {
 			}
 		}
 
+		$id = isset( $location['id'] ) && is_string( $location['id'] ) ? strtolower( trim( $location['id'] ) ) : '';
+		if ( '' !== $id && ! preg_match( '/^[a-z0-9]{4,32}$/', $id ) ) {
+			$id = '';
+		}
+
 		return array(
+			'id'           => $id,
 			'name'         => $name,
 			'address'      => isset( $location['address'] ) ? sanitize_text_field( $location['address'] ) : '',
 			'link'         => isset( $location['link'] ) && is_string( $location['link'] ) ? esc_url_raw( trim( $location['link'] ) ) : '',
@@ -804,7 +862,7 @@ final class WebDmitriev_Map_Plugin {
 				<div class="webdmitriev-map-admin__layout">
 					<section class="webdmitriev-map-admin__settings" aria-labelledby="webdmitriev-map-settings-title">
 						<h2 id="webdmitriev-map-settings-title"><?php esc_html_e( 'Locations', 'webdmitriev-map' ); ?></h2>
-						<p class="webdmitriev-map-locations__hint"><?php esc_html_e( 'The first location is the main one: the map centers on it. Select a location to move its marker on the map. To show a single location, use its number in the shortcode: [webdmitriev_map location="2"].', 'webdmitriev-map' ); ?></p>
+						<p class="webdmitriev-map-locations__hint"><?php esc_html_e( 'The first location is the main one: the map centers on it. Select a location to move its marker on the map. To show a single location, copy its ID and use it in the shortcode: [webdmitriev_map location="abc123"].', 'webdmitriev-map' ); ?></p>
 
 						<div class="webdmitriev-map-locations" data-webdmitriev-map-locations>
 							<?php foreach ( $settings['locations'] as $index => $location ) : ?>
@@ -935,9 +993,16 @@ final class WebDmitriev_Map_Plugin {
 			<div class="webdmitriev-map-location__header">
 				<button type="button" class="webdmitriev-map-location__toggle" data-webdmitriev-map-location-toggle aria-expanded="<?php echo $expanded ? 'true' : 'false'; ?>">
 					<span class="webdmitriev-map-location__chevron" aria-hidden="true"></span>
-					<span class="webdmitriev-map-location__num" data-webdmitriev-map-location-num aria-hidden="true"><?php echo is_numeric( $index ) ? esc_html( (int) $index + 1 ) : ''; ?></span>
 					<span class="webdmitriev-map-location__title" data-webdmitriev-map-location-title><?php echo esc_html( $location['name'] ); ?></span>
 				</button>
+				<span class="webdmitriev-map-location__id">
+					<code data-webdmitriev-map-location-id><?php echo esc_html( $location['id'] ); ?></code>
+					<input type="hidden" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][id]" value="<?php echo esc_attr( $location['id'] ); ?>" data-webdmitriev-map-location-id-input>
+					<button type="button" class="webdmitriev-map-location__id-copy" data-webdmitriev-map-location-copy-id aria-label="<?php echo esc_attr__( 'Copy location ID', 'webdmitriev-map' ); ?>" title="<?php echo esc_attr__( 'Copy location ID', 'webdmitriev-map' ); ?>">
+						<svg class="webdmitriev-map-location__id-icon-copy" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z" fill="currentColor"/></svg>
+						<svg class="webdmitriev-map-location__id-icon-check" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M9.55 17.3 4.8 12.55l1.4-1.4 3.35 3.35 8.25-8.25 1.4 1.4-9.45 9.65Z" fill="currentColor"/></svg>
+					</button>
+				</span>
 				<div class="webdmitriev-map-location__actions">
 					<button type="button" class="webdmitriev-map-location__action" data-webdmitriev-map-location-duplicate aria-label="<?php echo esc_attr__( 'Duplicate location', 'webdmitriev-map' ); ?>" title="<?php echo esc_attr__( 'Duplicate location', 'webdmitriev-map' ); ?>">&#10697;</button>
 					<button type="button" class="webdmitriev-map-location__action" data-webdmitriev-map-location-up aria-label="<?php echo esc_attr__( 'Move location up', 'webdmitriev-map' ); ?>">&#8593;</button>

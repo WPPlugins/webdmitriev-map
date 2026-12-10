@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 3.1.0\n"
+"Project-Id-Version: WebDmitriev Map 3.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -231,11 +231,11 @@ msgid "Location"
 msgstr ""
 
 #: assets/js/block-editor.js
-msgid "Location number"
+msgid "Location ID"
 msgstr ""
 
 #: assets/js/block-editor.js
-msgid "Show one location instead of all. Numbers match the list on the settings page; 0 or empty shows all locations."
+msgid "Show one location instead of all. Copy the ID next to the location on the settings page; empty shows all locations."
 msgstr ""
 
 #: assets/js/block-editor.js
@@ -352,7 +352,11 @@ msgid "Locations"
 msgstr ""
 
 #: webdmitriev-map.php
-msgid "The first location is the main one: the map centers on it. Select a location to move its marker on the map. To show a single location, use its number in the shortcode: [webdmitriev_map location=\"2\"]."
+msgid "The first location is the main one: the map centers on it. Select a location to move its marker on the map. To show a single location, copy its ID and use it in the shortcode: [webdmitriev_map location=\"abc123\"]."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Copy location ID"
 msgstr ""
 
 #: webdmitriev-map.php

@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.0
+Stable tag: 3.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,8 +20,8 @@ Features:
 
 * Gutenberg block with per-block height and zoom overrides and wide/full alignment.
 * Multiple locations (up to 50): each location has its own name, address, destination link, multiline description, social links, marker icon, and coordinates.
-* The locations accordion keeps settings tidy: the first location is the main one the map centers on, locations are numbered, can be reordered with arrows, and duplicated with one click.
-* Show a single location on any page with the `location` shortcode attribute or the block sidebar setting, for example `[webdmitriev_map location="2"]`.
+* The locations accordion keeps settings tidy: the first location is the main one the map centers on, locations can be reordered with arrows and duplicated with one click.
+* Every location has a stable ID with a copy button: show a single location on any page with the `location` shortcode attribute or the block sidebar setting, for example `[webdmitriev_map location="a1b2c3"]`. The ID survives reordering and removal of other locations.
 * Optional Schema.org JSON-LD markup: each location shown on a map is described as a Place with its name, address, link, and coordinates.
 * Social links in the popup: up to 6 icons with links per location, each optionally opening in a new tab.
 * Custom marker icon per location: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library. The default pin icon is used when no custom image is set.
@@ -50,14 +50,14 @@ Optional attributes:
 * `height` — 200–1200 pixels or 10–100 percent.
 * `height_unit` — `px` or `%`.
 * `zoom` — a value from 1 to 19.
-* `location` — the number of a single location to show (matches the numbered list on the settings page). Omit it to show all locations.
+* `location` — the ID of a single location to show (displayed next to each location on the settings page with a copy button). Omit it to show all locations.
 
 Examples:
 
 [webdmitriev_map height="500" height_unit="px" zoom="17"]
 [webdmitriev_map height="100" height_unit="%"]
 [webdmitriev_map height="100%"]
-[webdmitriev_map location="2"]
+[webdmitriev_map location="a1b2c3"]
 
 For percentage height, the parent container must have an explicit height. Otherwise, the browser may calculate the map height as zero.
 
@@ -103,7 +103,7 @@ Yes. Add as many locations as you need on the settings page — up to 50. Every 
 
 = Can I show only one location on a specific page? =
 
-Yes. Every location on the settings page has a number. Use it in the shortcode — `[webdmitriev_map location="2"]` — or in the "Location number" field of the block sidebar. Note that the number follows the list order: if you reorder locations, update the shortcode.
+Yes. Every location has a stable ID shown next to its name on the settings page, with a copy button. Use it in the shortcode — `[webdmitriev_map location="a1b2c3"]` — or in the "Location ID" field of the block sidebar. The ID never changes when you reorder, duplicate, or remove other locations, so your maps keep pointing to the right place.
 
 = Why is my percentage-height map invisible? =
 
@@ -127,7 +127,7 @@ The public tile service is a shared community resource with usage limits and no 
 
 == Screenshots ==
 
-1. Settings page: the locations accordion with per-location details, social links, and a marker icon.
+1. Settings page: the locations accordion with stable location IDs, one-click duplication, per-location details, social links, and a marker icon.
 2. The coordinate picker shows all markers; a banner indicates which location is being edited.
 3. Privacy-friendly lazy loading: the map loads only after a visitor clicks the placeholder.
 4. The frontend popup with the description and social links.
@@ -178,6 +178,12 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 3.2.0 =
+
+* Locations now have stable unique IDs shown in a chip next to the location name, with a one-click copy button.
+* The `location` shortcode attribute and the block sidebar field now accept the location ID instead of its list position, so reordering or removing locations never breaks single-location maps. Numeric positions from 3.1.0 keep working as a fallback.
+* Improved the copy-to-clipboard reliability in the settings.
 
 = 3.1.0 =
 
@@ -277,6 +283,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 3.2.0 =
+
+Single-location maps now use stable location IDs instead of list positions. IDs are assigned automatically on update; shortcodes with numeric positions from 3.1.0 keep working.
 
 = 3.1.0 =
 
