@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.6.1\n"
+"Project-Id-Version: WebDmitriev Map 3.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -10,7 +10,7 @@ msgstr ""
 "X-Domain: webdmitriev-map\n"
 
 #: webdmitriev-map.php:4
-msgid "A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode."
+msgid "A lightweight OpenStreetMap map with multiple customizable locations and marker icons, an interactive coordinate picker, and a shortcode."
 msgstr ""
 
 #: webdmitriev-map.php:76
@@ -42,18 +42,6 @@ msgstr ""
 msgid "Enable JavaScript to view the interactive map."
 msgstr ""
 
-#: webdmitriev-map.php:258
-msgid "Enter a location name. The previous name has been kept."
-msgstr ""
-
-#: webdmitriev-map.php:273
-msgid "Latitude must be a number between -90 and 90. The previous value has been kept."
-msgstr ""
-
-#: webdmitriev-map.php:284
-msgid "Longitude must be a number between -180 and 180. The previous value has been kept."
-msgstr ""
-
 #: webdmitriev-map.php:380
 msgid "Copied"
 msgstr ""
@@ -74,16 +62,8 @@ msgstr ""
 msgid "Configure the marker and popup content, then add <code>[webdmitriev_map]</code> to any post or page."
 msgstr ""
 
-#: webdmitriev-map.php:410
-msgid "Location details"
-msgstr ""
-
 #: webdmitriev-map.php:413
 msgid "Location name"
-msgstr ""
-
-#: webdmitriev-map.php:415
-msgid "Used as the popup heading and the accessible map label."
 msgstr ""
 
 #: webdmitriev-map.php:419
@@ -188,10 +168,6 @@ msgstr ""
 
 #: webdmitriev-map.php:501
 msgid "Settings"
-msgstr ""
-
-#: webdmitriev-map.php:312
-msgid "The marker icon must be a PNG, JPG, WEBP, GIF, or SVG image URL. The previous icon has been kept."
 msgstr ""
 
 #: webdmitriev-map.php:407
@@ -364,6 +340,69 @@ msgid "Add social link"
 msgstr ""
 
 #: webdmitriev-map.php
-msgid "Icons with links shown in the popup, up to 6. Rows without a link are not saved."
+msgid "Locations"
 msgstr ""
 
+#: webdmitriev-map.php
+msgid "The first location is the main one: the map centers on it. Select a location to move its marker on the map."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Add location"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Map settings"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Move location up"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Move location down"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Remove location"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Location %d"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Location #%d was skipped: latitude and longitude must be valid numbers."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "At least one location with valid coordinates is required. The previous locations have been kept."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "At least one location is required."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Remove this location?"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "The marker icon of location #%d must be a PNG, JPG, WEBP, GIF, or SVG image URL. The icon was removed."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "The map is editing:"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Search and map clicks update its coordinates."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Locate on the map"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Activates this location and scrolls to the map: clicks and search will update its coordinates."
+msgstr ""

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       WebDmitriev Map
- * Description:       A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
- * Version:           2.6.1
+ * Description:       A lightweight OpenStreetMap map with multiple customizable locations and marker icons, an interactive coordinate picker, and a shortcode.
+ * Version:           3.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,13 +17,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '2.6.1';
+	const VERSION            = '3.0.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
 
 	private static $instance = null;
 	private $map_counter     = 0;
+	private $migrating       = false;
 
 	public static function instance() {
 		if ( null === self::$instance ) {
@@ -48,15 +49,22 @@ final class WebDmitriev_Map_Plugin {
 		$name        = isset( $legacy['clinic_name'] ) ? sanitize_text_field( $legacy['clinic_name'] ) : '';
 
 		$settings = array(
-			'location_name' => '' !== $name ? $name : 'My location',
-			'address'       => isset( $legacy['address'] ) ? sanitize_text_field( $legacy['address'] ) : '',
-			'link'          => isset( $legacy['link'] ) && is_string( $legacy['link'] ) ? esc_url_raw( $legacy['link'] ) : '',
-			'latitude'      => isset( $legacy['latitude'] ) && is_numeric( $legacy['latitude'] ) ? (float) $legacy['latitude'] : 55.751244,
-			'longitude'     => isset( $legacy['longitude'] ) && is_numeric( $legacy['longitude'] ) ? (float) $legacy['longitude'] : 37.618423,
-			'zoom'          => min( 19, max( 1, isset( $legacy['zoom'] ) ? absint( $legacy['zoom'] ) : 16 ) ),
-			'height'        => '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) ),
-			'height_unit'   => $height_unit,
-			'map_style'     => 'standard',
+			'zoom'        => min( 19, max( 1, isset( $legacy['zoom'] ) ? absint( $legacy['zoom'] ) : 16 ) ),
+			'height'      => '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) ),
+			'height_unit' => $height_unit,
+			'map_style'   => 'standard',
+			'locations'   => array(
+				array(
+					'name'         => '' !== $name ? $name : 'My location',
+					'address'      => isset( $legacy['address'] ) ? sanitize_text_field( $legacy['address'] ) : '',
+					'link'         => isset( $legacy['link'] ) && is_string( $legacy['link'] ) ? esc_url_raw( $legacy['link'] ) : '',
+					'description'  => '',
+					'social_links' => array(),
+					'marker_icon'  => '',
+					'latitude'     => isset( $legacy['latitude'] ) && is_numeric( $legacy['latitude'] ) ? (float) $legacy['latitude'] : 55.751244,
+					'longitude'    => isset( $legacy['longitude'] ) && is_numeric( $legacy['longitude'] ) ? (float) $legacy['longitude'] : 37.618423,
+				),
+			),
 		);
 
 		add_option( self::OPTION_NAME, $settings, '', 'no' );
@@ -74,23 +82,29 @@ final class WebDmitriev_Map_Plugin {
 		add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'add_settings_link' ) );
 	}
 
+	public function default_location() {
+		return array(
+			'name'         => __( 'My location', 'webdmitriev-map' ),
+			'address'      => '',
+			'link'         => '',
+			'description'  => '',
+			'social_links' => array(),
+			'marker_icon'  => '',
+			'latitude'     => 55.751244,
+			'longitude'    => 37.618423,
+		);
+	}
+
 	public function defaults() {
 		return array(
-			'location_name' => __( 'My location', 'webdmitriev-map' ),
-			'address'       => '',
-			'link'          => '',
-			'description'   => '',
-			'social_links'  => array(),
-			'latitude'      => 55.751244,
-			'longitude'     => 37.618423,
-			'zoom'          => 16,
-			'height'        => 400,
-			'height_unit'   => 'px',
-			'map_style'     => 'standard',
-			'marker_icon'   => '',
-			'block_enabled'      => true,
-			'lazy_load'          => false,
-			'lazy_button_label'  => '',
+			'zoom'              => 16,
+			'height'            => 400,
+			'height_unit'       => 'px',
+			'map_style'         => 'standard',
+			'block_enabled'     => true,
+			'lazy_load'         => false,
+			'lazy_button_label' => '',
+			'locations'         => array( $this->default_location() ),
 		);
 	}
 
@@ -101,7 +115,51 @@ final class WebDmitriev_Map_Plugin {
 			$saved = array();
 		}
 
-		return wp_parse_args( $saved, $this->defaults() );
+		// Migrate the single-location format (pre-3.0) to the locations array.
+		// The migrating flag prevents recursion: update_option() runs sanitize_option(),
+		// which calls sanitize_settings(), which reads the settings again.
+		if ( ! $this->migrating && ( empty( $saved['locations'] ) || ! is_array( $saved['locations'] ) ) ) {
+			if ( isset( $saved['location_name'] ) || isset( $saved['latitude'] ) || isset( $saved['longitude'] ) ) {
+				$this->migrating = true;
+
+				$default_location = $this->default_location();
+				$saved['locations'] = array(
+					array(
+						'name'         => isset( $saved['location_name'] ) ? (string) $saved['location_name'] : $default_location['name'],
+						'address'      => isset( $saved['address'] ) ? (string) $saved['address'] : '',
+						'link'         => isset( $saved['link'] ) ? (string) $saved['link'] : '',
+						'description'  => isset( $saved['description'] ) ? (string) $saved['description'] : '',
+						'social_links' => isset( $saved['social_links'] ) && is_array( $saved['social_links'] ) ? $saved['social_links'] : array(),
+						'marker_icon'  => isset( $saved['marker_icon'] ) ? (string) $saved['marker_icon'] : '',
+						'latitude'     => isset( $saved['latitude'] ) && is_numeric( $saved['latitude'] ) ? (float) $saved['latitude'] : $default_location['latitude'],
+						'longitude'    => isset( $saved['longitude'] ) && is_numeric( $saved['longitude'] ) ? (float) $saved['longitude'] : $default_location['longitude'],
+					),
+				);
+
+				foreach ( array( 'location_name', 'address', 'link', 'description', 'social_links', 'marker_icon', 'latitude', 'longitude' ) as $legacy_key ) {
+					unset( $saved[ $legacy_key ] );
+				}
+
+				update_option( self::OPTION_NAME, $saved );
+
+				$this->migrating = false;
+			}
+		}
+
+		$settings = wp_parse_args( $saved, $this->defaults() );
+
+		$locations = array();
+		foreach ( $settings['locations'] as $location ) {
+			$locations[] = wp_parse_args( is_array( $location ) ? $location : array(), $this->default_location() );
+		}
+
+		if ( empty( $locations ) ) {
+			$locations = array( $this->default_location() );
+		}
+
+		$settings['locations'] = $locations;
+
+		return $settings;
 	}
 
 	public function register_shortcode() {
@@ -201,6 +259,13 @@ final class WebDmitriev_Map_Plugin {
 		return $categories;
 	}
 
+	private function asset_version( $relative_path ) {
+		$path  = plugin_dir_path( __FILE__ ) . $relative_path;
+		$mtime = file_exists( $path ) ? filemtime( $path ) : false;
+
+		return $mtime ? (string) $mtime : self::VERSION;
+	}
+
 	public function register_frontend_assets() {
 		static $registered = false;
 
@@ -220,7 +285,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-frontend',
 			plugins_url( 'assets/css/frontend.css', __FILE__ ),
 			array( 'webdmitriev-map-leaflet' ),
-			self::VERSION
+			$this->asset_version( 'assets/css/frontend.css' )
 		);
 
 		wp_register_script(
@@ -235,7 +300,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-utils',
 			plugins_url( 'assets/js/map-utils.js', __FILE__ ),
 			array( 'webdmitriev-map-leaflet' ),
-			self::VERSION,
+			$this->asset_version( 'assets/js/map-utils.js' ),
 			true
 		);
 
@@ -243,7 +308,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-frontend',
 			plugins_url( 'assets/js/frontend.js', __FILE__ ),
 			array( 'webdmitriev-map-utils' ),
-			self::VERSION,
+			$this->asset_version( 'assets/js/frontend.js' ),
 			true
 		);
 
@@ -311,6 +376,19 @@ final class WebDmitriev_Map_Plugin {
 		}
 		$map_id = 'webdmitriev-map-' . ++$this->map_counter;
 
+		$locations      = $settings['locations'];
+		$main_location  = $locations[0];
+		$locations_data = array();
+		foreach ( $locations as $index => $location ) {
+			$locations_data[] = array(
+				'lat'   => (float) $location['latitude'],
+				'lng'   => (float) $location['longitude'],
+				'icon'  => (string) $location['marker_icon'],
+				'name'  => (string) $location['name'],
+				'popup' => $map_id . '-popup-' . $index,
+			);
+		}
+
 		ob_start();
 		?>
 		<div
@@ -319,58 +397,64 @@ final class WebDmitriev_Map_Plugin {
 			style="--webdmitriev-map-height: <?php echo esc_attr( $height . $height_unit ); ?>; --clinic-map-height: <?php echo esc_attr( $height . $height_unit ); ?>;"
 			data-webdmitriev-map
 			data-clinic-map
-			data-latitude="<?php echo esc_attr( $settings['latitude'] ); ?>"
-			data-longitude="<?php echo esc_attr( $settings['longitude'] ); ?>"
+			data-locations="<?php echo esc_attr( wp_json_encode( $locations_data ) ); ?>"
 			data-zoom="<?php echo esc_attr( $zoom ); ?>"
-			data-marker-icon="<?php echo esc_attr( $settings['marker_icon'] ); ?>"
 			<?php if ( $lazy ) : ?>
 				data-lazy="true"
 			<?php endif; ?>
 			role="region"
-			aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Map: %s', 'webdmitriev-map' ), $settings['location_name'] ) ); ?>"
-		><?php if ( $lazy ) : ?><button type="button" class="webdmitriev-map__lazy" data-webdmitriev-map-lazy aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Load the interactive map: %s', 'webdmitriev-map' ), $settings['location_name'] ) ); ?>">
+			aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Map: %s', 'webdmitriev-map' ), $main_location['name'] ) ); ?>"
+		><?php if ( $lazy ) : ?><button type="button" class="webdmitriev-map__lazy" data-webdmitriev-map-lazy aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Load the interactive map: %s', 'webdmitriev-map' ), $main_location['name'] ) ); ?>">
 				<svg class="webdmitriev-map__lazy-pin" viewBox="0 0 40 48" width="40" height="48" aria-hidden="true" focusable="false"><path d="M20 0C8.95 0 0 8.95 0 20c0 15.2 18.1 26.75 18.86 27.28a1.75 1.75 0 0 0 2.28 0C21.9 46.75 40 35.2 40 20 40 8.95 31.05 0 20 0Z" fill="#0064E6"/><circle cx="20" cy="18" r="11" fill="#fff"/><circle cx="20" cy="18" r="5" fill="#0064E6"/></svg>
-				<span class="webdmitriev-map__lazy-title"><?php echo esc_html( $settings['location_name'] ); ?></span>
+				<span class="webdmitriev-map__lazy-title"><?php echo esc_html( $main_location['name'] ); ?></span>
 				<span class="webdmitriev-map__lazy-action"><?php echo esc_html( $lazy_label ); ?></span>
 			</button><?php endif; ?></div>
-		<div id="<?php echo esc_attr( $map_id ); ?>-popup" class="webdmitriev-map__popup-source clinic-map__popup-source" hidden>
-			<div class="webdmitriev-map-popup clinic-map-popup">
-				<strong class="webdmitriev-map-popup__title clinic-map-popup__title"><?php echo esc_html( $settings['location_name'] ); ?></strong>
-				<?php if ( '' !== $settings['address'] ) : ?>
-					<span class="webdmitriev-map-popup__address clinic-map-popup__address"><?php echo esc_html( $settings['address'] ); ?></span>
-				<?php endif; ?>
-				<?php if ( '' !== $settings['description'] ) : ?>
-					<span class="webdmitriev-map-popup__description"><?php echo nl2br( esc_html( $settings['description'] ) ); ?></span>
-				<?php endif; ?>
-				<?php if ( '' !== $settings['link'] ) : ?>
-					<a class="webdmitriev-map-popup__link clinic-map-popup__link" href="<?php echo esc_url( $settings['link'] ); ?>"><?php esc_html_e( 'View location details', 'webdmitriev-map' ); ?></a>
-				<?php endif; ?>
-				<?php if ( ! empty( $settings['social_links'] ) && is_array( $settings['social_links'] ) ) : ?>
-					<span class="webdmitriev-map-popup__social">
-						<?php foreach ( $settings['social_links'] as $social ) : ?>
-							<?php
-							$social_url  = isset( $social['url'] ) ? $social['url'] : '';
-							$social_host = wp_parse_url( $social_url, PHP_URL_HOST );
-							$social_host = is_string( $social_host ) ? $social_host : $social_url;
-							if ( '' === $social_url ) {
-								continue;
-							}
-							?>
-							<a class="webdmitriev-map-popup__social-link" href="<?php echo esc_url( $social_url ); ?>"<?php echo ! empty( $social['new_tab'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?> aria-label="<?php echo esc_attr( $social_host ); ?>">
-								<?php if ( ! empty( $social['icon'] ) ) : ?>
-									<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="" loading="lazy">
-								<?php else : ?>
-									<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10.59 13.41a1 1 0 0 0 1.41 1.41 3.98 3.98 0 0 0 5.66 0l3-3a4 4 0 1 0-5.66-5.66l-1.44 1.44a1 1 0 0 0 1.41 1.41l1.44-1.44a2 2 0 1 1 2.83 2.83l-3 3a2 2 0 0 1-2.83 0 1 1 0 0 0-1.41 1.41ZM13.41 10.59a1 1 0 0 0-1.41-1.41 3.98 3.98 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.44-1.44a1 1 0 1 0-1.41-1.41l-1.44 1.44a2 2 0 1 1-2.83-2.83l3-3a2 2 0 0 1 2.83 0 1 1 0 0 0 1.41-1.41Z" fill="currentColor"/></svg>
-								<?php endif; ?>
-							</a>
-						<?php endforeach; ?>
-					</span>
-				<?php endif; ?>
+		<?php foreach ( $locations as $index => $location ) : ?>
+			<div id="<?php echo esc_attr( $map_id . '-popup-' . $index ); ?>" class="webdmitriev-map__popup-source clinic-map__popup-source" hidden>
+				<?php $this->render_popup_content( $location ); ?>
 			</div>
-		</div>
+		<?php endforeach; ?>
 		<noscript><p class="webdmitriev-map__noscript clinic-map__noscript"><?php esc_html_e( 'Enable JavaScript to view the interactive map.', 'webdmitriev-map' ); ?></p></noscript>
 		<?php
 		return ob_get_clean();
+	}
+
+	private function render_popup_content( $location ) {
+		?>
+		<div class="webdmitriev-map-popup clinic-map-popup">
+			<strong class="webdmitriev-map-popup__title clinic-map-popup__title"><?php echo esc_html( $location['name'] ); ?></strong>
+			<?php if ( '' !== $location['address'] ) : ?>
+				<span class="webdmitriev-map-popup__address clinic-map-popup__address"><?php echo esc_html( $location['address'] ); ?></span>
+			<?php endif; ?>
+			<?php if ( '' !== $location['description'] ) : ?>
+				<span class="webdmitriev-map-popup__description"><?php echo nl2br( esc_html( $location['description'] ) ); ?></span>
+			<?php endif; ?>
+			<?php if ( '' !== $location['link'] ) : ?>
+				<a class="webdmitriev-map-popup__link clinic-map-popup__link" href="<?php echo esc_url( $location['link'] ); ?>"><?php esc_html_e( 'View location details', 'webdmitriev-map' ); ?></a>
+			<?php endif; ?>
+			<?php if ( ! empty( $location['social_links'] ) && is_array( $location['social_links'] ) ) : ?>
+				<span class="webdmitriev-map-popup__social">
+					<?php foreach ( $location['social_links'] as $social ) : ?>
+						<?php
+						$social_url  = isset( $social['url'] ) ? $social['url'] : '';
+						$social_host = wp_parse_url( $social_url, PHP_URL_HOST );
+						$social_host = is_string( $social_host ) ? $social_host : $social_url;
+						if ( '' === $social_url ) {
+							continue;
+						}
+						?>
+						<a class="webdmitriev-map-popup__social-link" href="<?php echo esc_url( $social_url ); ?>"<?php echo ! empty( $social['new_tab'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?> aria-label="<?php echo esc_attr( $social_host ); ?>">
+							<?php if ( ! empty( $social['icon'] ) ) : ?>
+								<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="" loading="lazy">
+							<?php else : ?>
+								<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10.59 13.41a1 1 0 0 0 1.41 1.41 3.98 3.98 0 0 0 5.66 0l3-3a4 4 0 1 0-5.66-5.66l-1.44 1.44a1 1 0 0 0 1.41 1.41l1.44-1.44a2 2 0 1 1 2.83 2.83l-3 3a2 2 0 0 1-2.83 0 1 1 0 0 0-1.41 1.41ZM13.41 10.59a1 1 0 0 0-1.41-1.41 3.98 3.98 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.44-1.44a1 1 0 1 0-1.41-1.41l-1.44 1.44a2 2 0 1 1-2.83-2.83l3-3a2 2 0 0 1 2.83 0 1 1 0 0 0 1.41-1.41Z" fill="currentColor"/></svg>
+							<?php endif; ?>
+						</a>
+					<?php endforeach; ?>
+				</span>
+			<?php endif; ?>
+		</div>
+		<?php
 	}
 
 	public function register_settings() {
@@ -387,83 +471,109 @@ final class WebDmitriev_Map_Plugin {
 
 	public function sanitize_settings( $input ) {
 		$current = $this->get_settings();
-		$output  = $current;
 		$input   = is_array( $input ) ? $input : array();
 
-		$name = isset( $input['location_name'] ) ? sanitize_text_field( $input['location_name'] ) : '';
+		$zoom        = isset( $input['zoom'] ) ? absint( $input['zoom'] ) : $current['zoom'];
+		$height      = isset( $input['height'] ) ? absint( $input['height'] ) : $current['height'];
+		$height_unit = isset( $input['height_unit'] ) ? $this->normalize_height_unit( $input['height_unit'] ) : $current['height_unit'];
+
+		$output = array(
+			'zoom'              => min( 19, max( 1, $zoom ) ),
+			'height_unit'       => $height_unit,
+			'height'            => '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) ),
+			'map_style'         => $this->normalize_map_style( isset( $input['map_style'] ) ? $input['map_style'] : $current['map_style'] ),
+			'block_enabled'     => ! empty( $input['block_enabled'] ),
+			'lazy_load'         => ! empty( $input['lazy_load'] ),
+			'lazy_button_label' => isset( $input['lazy_button_label'] ) ? sanitize_text_field( $input['lazy_button_label'] ) : '',
+			'locations'         => array(),
+		);
+
+		if ( isset( $input['locations'] ) && is_array( $input['locations'] ) ) {
+			foreach ( $input['locations'] as $location ) {
+				$sanitized = $this->sanitize_location( $location, count( $output['locations'] ) + 1 );
+
+				if ( null !== $sanitized ) {
+					$output['locations'][] = $sanitized;
+				}
+
+				if ( count( $output['locations'] ) >= 50 ) {
+					break;
+				}
+			}
+		}
+
+		if ( empty( $output['locations'] ) ) {
+			add_settings_error(
+				self::OPTION_NAME,
+				'webdmitriev_map_location_required',
+				__( 'At least one location with valid coordinates is required. The previous locations have been kept.', 'webdmitriev-map' )
+			);
+			$output['locations'] = $current['locations'];
+		}
+
+		return $output;
+	}
+
+	private function sanitize_location( $location, $position ) {
+		$location = is_array( $location ) ? $location : array();
+
+		$latitude  = $this->normalize_coordinate( isset( $location['latitude'] ) ? $location['latitude'] : '' );
+		$longitude = $this->normalize_coordinate( isset( $location['longitude'] ) ? $location['longitude'] : '' );
+
+		if ( null === $latitude || $latitude < -90 || $latitude > 90 || null === $longitude || $longitude < -180 || $longitude > 180 ) {
+			add_settings_error(
+				self::OPTION_NAME,
+				'webdmitriev_map_coordinates_invalid',
+				sprintf(
+					/* translators: %d: location position in the list. */
+					__( 'Location #%d was skipped: latitude and longitude must be valid numbers.', 'webdmitriev-map' ),
+					$position
+				)
+			);
+			return null;
+		}
+
+		$name = isset( $location['name'] ) ? sanitize_text_field( $location['name'] ) : '';
 		if ( '' === $name ) {
-			add_settings_error(
-				self::OPTION_NAME,
-				'webdmitriev_map_name_required',
-				__( 'Enter a location name. The previous name has been kept.', 'webdmitriev-map' )
+			$name = sprintf(
+				/* translators: %d: location position in the list. */
+				__( 'Location %d', 'webdmitriev-map' ),
+				$position
 			);
-		} else {
-			$output['location_name'] = $name;
 		}
 
-		$output['address'] = isset( $input['address'] ) ? sanitize_text_field( $input['address'] ) : '';
-		$link              = isset( $input['link'] ) && is_string( $input['link'] ) ? trim( $input['link'] ) : '';
-		$output['link']    = esc_url_raw( $link );
-
-		$output['description'] = isset( $input['description'] ) ? sanitize_textarea_field( $input['description'] ) : '';
-		$output['social_links'] = $this->sanitize_social_links( isset( $input['social_links'] ) ? $input['social_links'] : array() );
-
-		$latitude = $this->normalize_coordinate( isset( $input['latitude'] ) ? $input['latitude'] : '' );
-		if ( null === $latitude || $latitude < -90 || $latitude > 90 ) {
-			add_settings_error(
-				self::OPTION_NAME,
-				'webdmitriev_map_latitude_invalid',
-				__( 'Latitude must be a number between -90 and 90. The previous value has been kept.', 'webdmitriev-map' )
-			);
-		} else {
-			$output['latitude'] = $latitude;
-		}
-
-		$longitude = $this->normalize_coordinate( isset( $input['longitude'] ) ? $input['longitude'] : '' );
-		if ( null === $longitude || $longitude < -180 || $longitude > 180 ) {
-			add_settings_error(
-				self::OPTION_NAME,
-				'webdmitriev_map_longitude_invalid',
-				__( 'Longitude must be a number between -180 and 180. The previous value has been kept.', 'webdmitriev-map' )
-			);
-		} else {
-			$output['longitude'] = $longitude;
-		}
-
-		$zoom                 = isset( $input['zoom'] ) ? absint( $input['zoom'] ) : $current['zoom'];
-		$height               = isset( $input['height'] ) ? absint( $input['height'] ) : $current['height'];
-		$height_unit          = isset( $input['height_unit'] ) ? $this->normalize_height_unit( $input['height_unit'] ) : $current['height_unit'];
-		$output['zoom']        = min( 19, max( 1, $zoom ) );
-		$output['height_unit'] = $height_unit;
-		$output['height']      = '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) );
-		$output['map_style']   = $this->normalize_map_style( isset( $input['map_style'] ) ? $input['map_style'] : $current['map_style'] );
-
-		$icon_input = isset( $input['marker_icon'] ) && is_string( $input['marker_icon'] ) ? trim( $input['marker_icon'] ) : '';
-		if ( '' === $icon_input ) {
-			$output['marker_icon'] = '';
-		} else {
+		$icon_input = isset( $location['marker_icon'] ) && is_string( $location['marker_icon'] ) ? trim( $location['marker_icon'] ) : '';
+		$icon       = '';
+		if ( '' !== $icon_input ) {
 			$icon_url  = esc_url_raw( $icon_input );
 			$icon_path = wp_parse_url( $icon_url, PHP_URL_PATH );
 			$icon_ext  = is_string( $icon_path ) ? strtolower( pathinfo( $icon_path, PATHINFO_EXTENSION ) ) : '';
 
-			if ( '' === $icon_url || ! in_array( $icon_ext, array( 'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg' ), true ) ) {
+			if ( '' !== $icon_url && in_array( $icon_ext, array( 'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg' ), true ) ) {
+				$icon = $icon_url;
+			} else {
 				add_settings_error(
 					self::OPTION_NAME,
 					'webdmitriev_map_icon_invalid',
-					__( 'The marker icon must be a PNG, JPG, WEBP, GIF, or SVG image URL. The previous icon has been kept.', 'webdmitriev-map' )
+					sprintf(
+						/* translators: %d: location position in the list. */
+						__( 'The marker icon of location #%d must be a PNG, JPG, WEBP, GIF, or SVG image URL. The icon was removed.', 'webdmitriev-map' ),
+						$position
+					)
 				);
-			} else {
-				$output['marker_icon'] = $icon_url;
 			}
 		}
 
-		$output['block_enabled'] = ! empty( $input['block_enabled'] );
-		$output['lazy_load']     = ! empty( $input['lazy_load'] );
-
-		$lazy_label = isset( $input['lazy_button_label'] ) ? sanitize_text_field( $input['lazy_button_label'] ) : '';
-		$output['lazy_button_label'] = $lazy_label;
-
-		return $output;
+		return array(
+			'name'         => $name,
+			'address'      => isset( $location['address'] ) ? sanitize_text_field( $location['address'] ) : '',
+			'link'         => isset( $location['link'] ) && is_string( $location['link'] ) ? esc_url_raw( trim( $location['link'] ) ) : '',
+			'description'  => isset( $location['description'] ) ? sanitize_textarea_field( $location['description'] ) : '',
+			'social_links' => $this->sanitize_social_links( isset( $location['social_links'] ) ? $location['social_links'] : array() ),
+			'marker_icon'  => $icon,
+			'latitude'     => $latitude,
+			'longitude'    => $longitude,
+		);
 	}
 
 	private function sanitize_social_links( $links ) {
@@ -549,7 +659,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-admin',
 			plugins_url( 'assets/css/admin.css', __FILE__ ),
 			array( 'webdmitriev-map-leaflet' ),
-			self::VERSION
+			$this->asset_version( 'assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
@@ -564,7 +674,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-utils',
 			plugins_url( 'assets/js/map-utils.js', __FILE__ ),
 			array( 'webdmitriev-map-leaflet' ),
-			self::VERSION,
+			$this->asset_version( 'assets/js/map-utils.js' ),
 			true
 		);
 
@@ -572,7 +682,7 @@ final class WebDmitriev_Map_Plugin {
 			'webdmitriev-map-admin',
 			plugins_url( 'assets/js/admin.js', __FILE__ ),
 			array( 'webdmitriev-map-utils' ),
-			self::VERSION,
+			$this->asset_version( 'assets/js/admin.js' ),
 			true
 		);
 
@@ -592,6 +702,9 @@ final class WebDmitriev_Map_Plugin {
 				'geocodeNoResults'  => __( 'No results found.', 'webdmitriev-map' ),
 				'geocodeError'      => __( 'The search request failed. Try again.', 'webdmitriev-map' ),
 				'geocodeLanguage'   => str_replace( '_', '-', get_locale() ),
+				'locationFallback'  => __( 'Location', 'webdmitriev-map' ),
+				'confirmRemove'     => __( 'Remove this location?', 'webdmitriev-map' ),
+				'lastLocation'      => __( 'At least one location is required.', 'webdmitriev-map' ),
 			)
 		);
 	}
@@ -618,102 +731,27 @@ final class WebDmitriev_Map_Plugin {
 
 				<div class="webdmitriev-map-admin__layout">
 					<section class="webdmitriev-map-admin__settings" aria-labelledby="webdmitriev-map-settings-title">
-						<h2 id="webdmitriev-map-settings-title"><?php esc_html_e( 'Location details', 'webdmitriev-map' ); ?></h2>
+						<h2 id="webdmitriev-map-settings-title"><?php esc_html_e( 'Locations', 'webdmitriev-map' ); ?></h2>
+						<p class="webdmitriev-map-locations__hint"><?php esc_html_e( 'The first location is the main one: the map centers on it. Select a location to move its marker on the map.', 'webdmitriev-map' ); ?></p>
 
-						<div class="webdmitriev-map-field">
-							<label for="webdmitriev-map-name"><?php esc_html_e( 'Location name', 'webdmitriev-map' ); ?> <span aria-hidden="true">*</span></label>
-							<input type="text" id="webdmitriev-map-name" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[location_name]" value="<?php echo esc_attr( $settings['location_name'] ); ?>" required class="regular-text">
-							<p class="description"><?php esc_html_e( 'Used as the popup heading and the accessible map label.', 'webdmitriev-map' ); ?></p>
+						<div class="webdmitriev-map-locations" data-webdmitriev-map-locations>
+							<?php foreach ( $settings['locations'] as $index => $location ) : ?>
+								<?php $this->render_location_card( $location, $index, 0 === $index ); ?>
+							<?php endforeach; ?>
 						</div>
 
-						<div class="webdmitriev-map-field">
-							<label for="webdmitriev-map-address"><?php esc_html_e( 'Address', 'webdmitriev-map' ); ?></label>
-							<input type="text" id="webdmitriev-map-address" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[address]" value="<?php echo esc_attr( $settings['address'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( '10 Example Street', 'webdmitriev-map' ); ?>">
-						</div>
+						<button type="button" class="webdmitriev-map-locations__add" data-webdmitriev-map-location-add>
+							<span aria-hidden="true">+</span>
+							<span class="screen-reader-text"><?php esc_html_e( 'Add location', 'webdmitriev-map' ); ?></span>
+						</button>
 
-						<div class="webdmitriev-map-field">
-							<label for="webdmitriev-map-link"><?php esc_html_e( 'Location page URL', 'webdmitriev-map' ); ?></label>
-							<input type="url" id="webdmitriev-map-link" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[link]" value="<?php echo esc_attr( $settings['link'] ); ?>" class="regular-text" placeholder="https://example.com/location/">
-							<p class="description"><?php esc_html_e( 'If filled in, the popup will include a link to this page.', 'webdmitriev-map' ); ?></p>
-						</div>
+						<template data-webdmitriev-map-location-template>
+							<?php $this->render_location_card( $this->default_location(), '__LINDEX__', true ); ?>
+						</template>
+					</section>
 
-						<div class="webdmitriev-map-field">
-							<label for="webdmitriev-map-description"><?php esc_html_e( 'Description', 'webdmitriev-map' ); ?></label>
-							<textarea id="webdmitriev-map-description" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[description]" rows="3" class="large-text"><?php echo esc_textarea( $settings['description'] ); ?></textarea>
-							<p class="description"><?php esc_html_e( 'Shown in the popup below the address.', 'webdmitriev-map' ); ?></p>
-						</div>
-
-						<div class="webdmitriev-map-field">
-							<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Social links', 'webdmitriev-map' ); ?></span>
-							<div class="webdmitriev-map-social" data-webdmitriev-map-social>
-								<div class="webdmitriev-map-social__rows" data-webdmitriev-map-social-rows>
-									<?php foreach ( $settings['social_links'] as $index => $social ) : ?>
-										<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
-											<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true">
-												<?php if ( '' !== $social['icon'] ) : ?>
-													<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="">
-												<?php endif; ?>
-											</span>
-											<input type="hidden" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][icon]" value="<?php echo esc_attr( $social['icon'] ); ?>" data-webdmitriev-map-social-icon>
-											<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
-											<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][url]" value="<?php echo esc_attr( $social['url'] ); ?>" placeholder="https://">
-											<label class="webdmitriev-map-social__tab">
-												<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][<?php echo esc_attr( $index ); ?>][new_tab]" value="1" <?php checked( ! empty( $social['new_tab'] ) ); ?>>
-												<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
-											</label>
-											<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
-										</div>
-									<?php endforeach; ?>
-								</div>
-								<button type="button" class="button" data-webdmitriev-map-social-add><?php esc_html_e( 'Add social link', 'webdmitriev-map' ); ?></button>
-								<p class="description"><?php esc_html_e( 'Icons with links shown in the popup, up to 6. Rows without a link are not saved.', 'webdmitriev-map' ); ?></p>
-							</div>
-							<template data-webdmitriev-map-social-template>
-								<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
-									<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true"></span>
-									<input type="hidden" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][icon]" value="" data-webdmitriev-map-social-icon>
-									<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
-									<input type="url" class="regular-text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][url]" value="" placeholder="https://">
-									<label class="webdmitriev-map-social__tab">
-										<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[social_links][__INDEX__][new_tab]" value="1">
-										<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
-									</label>
-									<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
-								</div>
-							</template>
-						</div>
-
-						<div class="webdmitriev-map-field webdmitriev-map-field--icon">
-							<label for="webdmitriev-map-icon"><?php esc_html_e( 'Marker icon', 'webdmitriev-map' ); ?></label>
-							<div class="webdmitriev-map-icon-control">
-								<span class="webdmitriev-map-icon-preview" id="webdmitriev-map-icon-preview" aria-hidden="true">
-									<?php if ( '' !== $settings['marker_icon'] ) : ?>
-										<img src="<?php echo esc_url( $settings['marker_icon'] ); ?>" alt="">
-									<?php else : ?>
-										<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true" focusable="false"><path d="M20 0C8.95 0 0 8.95 0 20c0 15.2 18.1 26.75 18.86 27.28a1.75 1.75 0 0 0 2.28 0C21.9 46.75 40 35.2 40 20 40 8.95 31.05 0 20 0Z" fill="#0064E6"/><circle cx="20" cy="18" r="11" fill="#fff"/><circle cx="20" cy="18" r="5" fill="#0064E6"/></svg>
-									<?php endif; ?>
-								</span>
-								<div class="webdmitriev-map-icon-fields">
-									<input type="url" id="webdmitriev-map-icon" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[marker_icon]" value="<?php echo esc_attr( $settings['marker_icon'] ); ?>" class="regular-text" placeholder="https://example.com/icon.png">
-									<div class="webdmitriev-map-icon-buttons">
-										<button type="button" class="button" data-webdmitriev-map-icon-select><?php esc_html_e( 'Select image', 'webdmitriev-map' ); ?></button>
-										<button type="button" class="button" data-webdmitriev-map-icon-remove><?php esc_html_e( 'Remove', 'webdmitriev-map' ); ?></button>
-									</div>
-									<p class="description"><?php esc_html_e( 'PNG, JPG, WEBP, GIF, or SVG, recommended size 40x48 px. The image is fitted into the fixed 40x48 px frame; the icon size cannot be changed.', 'webdmitriev-map' ); ?></p>
-								</div>
-							</div>
-						</div>
-
-						<div class="webdmitriev-map-field-group">
-							<div class="webdmitriev-map-field">
-								<label for="webdmitriev-map-latitude"><?php esc_html_e( 'Latitude', 'webdmitriev-map' ); ?></label>
-								<input type="text" inputmode="decimal" id="webdmitriev-map-latitude" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[latitude]" value="<?php echo esc_attr( $settings['latitude'] ); ?>" required>
-							</div>
-							<div class="webdmitriev-map-field">
-								<label for="webdmitriev-map-longitude"><?php esc_html_e( 'Longitude', 'webdmitriev-map' ); ?></label>
-								<input type="text" inputmode="decimal" id="webdmitriev-map-longitude" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[longitude]" value="<?php echo esc_attr( $settings['longitude'] ); ?>" required>
-							</div>
-						</div>
+					<section class="webdmitriev-map-admin__settings" aria-labelledby="webdmitriev-map-global-title">
+						<h2 id="webdmitriev-map-global-title"><?php esc_html_e( 'Map settings', 'webdmitriev-map' ); ?></h2>
 
 						<div class="webdmitriev-map-field-group">
 							<div class="webdmitriev-map-field">
@@ -779,6 +817,11 @@ final class WebDmitriev_Map_Plugin {
 							</div>
 							<span class="webdmitriev-map-admin__live"><span aria-hidden="true"></span> <?php esc_html_e( 'Automatic coordinates', 'webdmitriev-map' ); ?></span>
 						</div>
+						<div class="webdmitriev-map-admin__editing">
+							<span><?php esc_html_e( 'The map is editing:', 'webdmitriev-map' ); ?></span>
+							<strong data-webdmitriev-map-active-name><?php echo esc_html( $settings['locations'][0]['name'] ); ?></strong>
+							<span class="webdmitriev-map-admin__editing-hint"><?php esc_html_e( 'Search and map clicks update its coordinates.', 'webdmitriev-map' ); ?></span>
+						</div>
 						<div class="webdmitriev-map-geocode">
 							<label class="screen-reader-text" for="webdmitriev-map-geocode-input"><?php esc_html_e( 'Search for an address', 'webdmitriev-map' ); ?></label>
 							<input type="text" id="webdmitriev-map-geocode-input" class="regular-text" placeholder="<?php echo esc_attr__( 'Search for an address', 'webdmitriev-map' ); ?>" data-webdmitriev-map-geocode-input>
@@ -799,6 +842,125 @@ final class WebDmitriev_Map_Plugin {
 
 				<?php submit_button( __( 'Save settings', 'webdmitriev-map' ) ); ?>
 			</form>
+		</div>
+		<?php
+	}
+
+	private function render_location_card( $location, $index, $expanded = false ) {
+		$option = self::OPTION_NAME;
+		$id     = is_numeric( $index ) ? 'loc-' . $index : 'loc-' . $index;
+		?>
+		<div class="webdmitriev-map-location<?php echo $expanded ? ' is-open' : ''; ?>" data-webdmitriev-map-location>
+			<div class="webdmitriev-map-location__header">
+				<button type="button" class="webdmitriev-map-location__toggle" data-webdmitriev-map-location-toggle aria-expanded="<?php echo $expanded ? 'true' : 'false'; ?>">
+					<span class="webdmitriev-map-location__chevron" aria-hidden="true"></span>
+					<span class="webdmitriev-map-location__title" data-webdmitriev-map-location-title><?php echo esc_html( $location['name'] ); ?></span>
+				</button>
+				<div class="webdmitriev-map-location__actions">
+					<button type="button" class="webdmitriev-map-location__action" data-webdmitriev-map-location-up aria-label="<?php echo esc_attr__( 'Move location up', 'webdmitriev-map' ); ?>">&#8593;</button>
+					<button type="button" class="webdmitriev-map-location__action" data-webdmitriev-map-location-down aria-label="<?php echo esc_attr__( 'Move location down', 'webdmitriev-map' ); ?>">&#8595;</button>
+					<button type="button" class="webdmitriev-map-location__action webdmitriev-map-location__action--remove" data-webdmitriev-map-location-remove aria-label="<?php echo esc_attr__( 'Remove location', 'webdmitriev-map' ); ?>">&times;</button>
+				</div>
+			</div>
+			<div class="webdmitriev-map-location__body" data-webdmitriev-map-location-body<?php echo $expanded ? '' : ' hidden'; ?>>
+				<div class="webdmitriev-map-field">
+					<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-name"><?php esc_html_e( 'Location name', 'webdmitriev-map' ); ?> <span aria-hidden="true">*</span></label>
+					<input type="text" id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-name" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][name]" value="<?php echo esc_attr( $location['name'] ); ?>" required class="regular-text" data-webdmitriev-map-location-name>
+				</div>
+
+				<div class="webdmitriev-map-field">
+					<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-address"><?php esc_html_e( 'Address', 'webdmitriev-map' ); ?></label>
+					<input type="text" id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-address" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][address]" value="<?php echo esc_attr( $location['address'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( '10 Example Street', 'webdmitriev-map' ); ?>">
+				</div>
+
+				<div class="webdmitriev-map-field">
+					<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-link"><?php esc_html_e( 'Location page URL', 'webdmitriev-map' ); ?></label>
+					<input type="url" id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-link" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][link]" value="<?php echo esc_attr( $location['link'] ); ?>" class="regular-text" placeholder="https://example.com/location/">
+					<p class="description"><?php esc_html_e( 'If filled in, the popup will include a link to this page.', 'webdmitriev-map' ); ?></p>
+				</div>
+
+				<div class="webdmitriev-map-field">
+					<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-description"><?php esc_html_e( 'Description', 'webdmitriev-map' ); ?></label>
+					<textarea id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-description" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][description]" rows="3" class="large-text"><?php echo esc_textarea( $location['description'] ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'Shown in the popup below the address.', 'webdmitriev-map' ); ?></p>
+				</div>
+
+				<div class="webdmitriev-map-field">
+					<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Social links', 'webdmitriev-map' ); ?></span>
+					<div class="webdmitriev-map-social" data-webdmitriev-map-social>
+						<div class="webdmitriev-map-social__rows" data-webdmitriev-map-social-rows>
+							<?php foreach ( $location['social_links'] as $social_index => $social ) : ?>
+								<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
+									<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true">
+										<?php if ( '' !== $social['icon'] ) : ?>
+											<img src="<?php echo esc_url( $social['icon'] ); ?>" alt="">
+										<?php endif; ?>
+									</span>
+									<input type="hidden" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][<?php echo esc_attr( $social_index ); ?>][icon]" value="<?php echo esc_attr( $social['icon'] ); ?>" data-webdmitriev-map-social-icon>
+									<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
+									<input type="url" class="regular-text" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][<?php echo esc_attr( $social_index ); ?>][url]" value="<?php echo esc_attr( $social['url'] ); ?>" placeholder="https://">
+									<label class="webdmitriev-map-social__tab">
+										<input type="checkbox" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][<?php echo esc_attr( $social_index ); ?>][new_tab]" value="1" <?php checked( ! empty( $social['new_tab'] ) ); ?>>
+										<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
+									</label>
+									<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
+								</div>
+							<?php endforeach; ?>
+						</div>
+						<button type="button" class="button" data-webdmitriev-map-social-add><?php esc_html_e( 'Add social link', 'webdmitriev-map' ); ?></button>
+						<template data-webdmitriev-map-social-template>
+							<div class="webdmitriev-map-social__row" data-webdmitriev-map-social-row>
+								<span class="webdmitriev-map-social__preview" data-webdmitriev-map-social-preview aria-hidden="true"></span>
+								<input type="hidden" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][__INDEX__][icon]" value="" data-webdmitriev-map-social-icon>
+								<button type="button" class="button" data-webdmitriev-map-social-select><?php esc_html_e( 'Select', 'webdmitriev-map' ); ?></button>
+								<input type="url" class="regular-text" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][__INDEX__][url]" value="" placeholder="https://">
+								<label class="webdmitriev-map-social__tab">
+									<input type="checkbox" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][social_links][__INDEX__][new_tab]" value="1">
+									<span><?php esc_html_e( 'New tab', 'webdmitriev-map' ); ?></span>
+								</label>
+								<button type="button" class="button webdmitriev-map-social__remove" data-webdmitriev-map-social-remove aria-label="<?php echo esc_attr__( 'Remove social link', 'webdmitriev-map' ); ?>">&times;</button>
+							</div>
+						</template>
+					</div>
+				</div>
+
+				<div class="webdmitriev-map-field webdmitriev-map-field--icon">
+					<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Marker icon', 'webdmitriev-map' ); ?></span>
+					<div class="webdmitriev-map-icon-control" data-webdmitriev-map-icon-control>
+						<span class="webdmitriev-map-icon-preview" data-webdmitriev-map-icon-preview aria-hidden="true">
+							<?php if ( '' !== $location['marker_icon'] ) : ?>
+								<img src="<?php echo esc_url( $location['marker_icon'] ); ?>" alt="">
+							<?php else : ?>
+								<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true" focusable="false"><path d="M20 0C8.95 0 0 8.95 0 20c0 15.2 18.1 26.75 18.86 27.28a1.75 1.75 0 0 0 2.28 0C21.9 46.75 40 35.2 40 20 40 8.95 31.05 0 20 0Z" fill="#0064E6"/><circle cx="20" cy="18" r="11" fill="#fff"/><circle cx="20" cy="18" r="5" fill="#0064E6"/></svg>
+							<?php endif; ?>
+						</span>
+						<div class="webdmitriev-map-icon-fields">
+							<input type="hidden" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][marker_icon]" value="<?php echo esc_attr( $location['marker_icon'] ); ?>" data-webdmitriev-map-icon-input>
+							<div class="webdmitriev-map-icon-buttons">
+								<button type="button" class="button" data-webdmitriev-map-icon-select><?php esc_html_e( 'Select image', 'webdmitriev-map' ); ?></button>
+								<button type="button" class="button" data-webdmitriev-map-icon-remove><?php esc_html_e( 'Remove', 'webdmitriev-map' ); ?></button>
+							</div>
+							<p class="description"><?php esc_html_e( 'PNG, JPG, WEBP, GIF, or SVG, recommended size 40x48 px. The image is fitted into the fixed 40x48 px frame; the icon size cannot be changed.', 'webdmitriev-map' ); ?></p>
+						</div>
+					</div>
+				</div>
+
+				<div class="webdmitriev-map-field-group">
+					<div class="webdmitriev-map-field">
+						<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-latitude"><?php esc_html_e( 'Latitude', 'webdmitriev-map' ); ?></label>
+						<input type="text" inputmode="decimal" id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-latitude" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][latitude]" value="<?php echo esc_attr( $location['latitude'] ); ?>" required data-webdmitriev-map-lat>
+					</div>
+					<div class="webdmitriev-map-field">
+						<label for="webdmitriev-map-<?php echo esc_attr( $id ); ?>-longitude"><?php esc_html_e( 'Longitude', 'webdmitriev-map' ); ?></label>
+						<input type="text" inputmode="decimal" id="webdmitriev-map-<?php echo esc_attr( $id ); ?>-longitude" name="<?php echo esc_attr( $option ); ?>[locations][<?php echo esc_attr( $index ); ?>][longitude]" value="<?php echo esc_attr( $location['longitude'] ); ?>" required data-webdmitriev-map-lng>
+					</div>
+				</div>
+
+				<div class="webdmitriev-map-field webdmitriev-map-field--locate">
+					<button type="button" class="button" data-webdmitriev-map-locate><?php esc_html_e( 'Locate on the map', 'webdmitriev-map' ); ?></button>
+					<p class="description"><?php esc_html_e( 'Activates this location and scrolls to the map: clicks and search will update its coordinates.', 'webdmitriev-map' ); ?></p>
+				</div>
+			</div>
 		</div>
 		<?php
 	}

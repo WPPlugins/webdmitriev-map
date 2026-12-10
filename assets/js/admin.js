@@ -3,8 +3,14 @@
 
 	strings = strings || {};
 
-	var adminMarker = null;
-	var adminMap = null;
+	var MAX_SOCIAL_LINKS = 6;
+	var MAX_LOCATIONS = 50;
+
+	var mapState = {
+		map: null,
+		cards: [],
+		active: null
+	};
 
 	function parseCoordinate(value) {
 		var normalized = String(value).trim().replace(',', '.');
@@ -107,98 +113,207 @@
 		syncMapStyle();
 	}
 
-	function initMap() {
-		var container = document.getElementById('webdmitriev-map-admin-map');
-		var latitudeField = document.getElementById('webdmitriev-map-latitude');
-		var longitudeField = document.getElementById('webdmitriev-map-longitude');
-		var zoomField = document.getElementById('webdmitriev-map-zoom');
+	function initLazyToggle() {
+		var checkbox = document.getElementById('webdmitriev-map-lazy-load');
+		var labelField = document.querySelector('[data-webdmitriev-map-lazy-label-field]');
 
-		if (!container || !latitudeField || !longitudeField || !zoomField || !L || !utils) {
+		if (!checkbox || !labelField) {
 			return;
 		}
 
-		var latitude = parseCoordinate(latitudeField.value);
-		var longitude = parseCoordinate(longitudeField.value);
-		var zoom = parseInt(zoomField.value, 10) || 16;
-
-		if (latitude === null || longitude === null) {
-			latitude = 55.751244;
-			longitude = 37.618423;
+		function syncLabelField() {
+			labelField.hidden = !checkbox.checked;
 		}
 
-		var map = L.map(container).setView([latitude, longitude], zoom);
-		map.attributionControl.setPrefix(false);
-		utils.createTiles().addTo(map);
-		adminMap = map;
+		checkbox.addEventListener('change', syncLabelField);
+		syncLabelField();
+	}
 
-		var iconField = document.getElementById('webdmitriev-map-icon');
-		var marker = L.marker([latitude, longitude], {
-			icon: utils.createIcon(iconField ? iconField.value : ''),
-			draggable: true,
-			title: strings.markerTitle || 'Drag the marker to change the coordinates',
-			alt: strings.markerAlt || 'Draggable location marker',
-			keyboard: true
-		}).addTo(map);
+	function getCardCoords(card) {
+		var latitude = parseCoordinate(card.latField.value);
+		var longitude = parseCoordinate(card.lngField.value);
 
-		adminMarker = marker;
-
-		function updateFields(position) {
-			latitudeField.value = position.lat.toFixed(7);
-			longitudeField.value = position.lng.toFixed(7);
+		if (
+			latitude === null || longitude === null ||
+			latitude < -90 || latitude > 90 ||
+			longitude < -180 || longitude > 180
+		) {
+			return null;
 		}
 
-		marker.on('dragend', function () {
-			updateFields(marker.getLatLng());
-		});
+		return { lat: latitude, lng: longitude };
+	}
 
-		map.on('click', function (event) {
-			marker.setLatLng(event.latlng);
-			updateFields(event.latlng);
-		});
+	function writeCoords(card, latlng) {
+		card.latField.value = latlng.lat.toFixed(7);
+		card.lngField.value = latlng.lng.toFixed(7);
+	}
 
-		map.on('zoomend', function () {
-			zoomField.value = map.getZoom();
-		});
+	function openCard(card) {
+		card.el.classList.add('is-open');
+		card.body.hidden = false;
+		card.toggle.setAttribute('aria-expanded', 'true');
+	}
 
-		function updatePositionFromFields() {
-			var nextLatitude = parseCoordinate(latitudeField.value);
-			var nextLongitude = parseCoordinate(longitudeField.value);
+	function closeCard(card) {
+		card.el.classList.remove('is-open');
+		card.body.hidden = true;
+		card.toggle.setAttribute('aria-expanded', 'false');
+	}
 
-			if (nextLatitude === null || nextLongitude === null || nextLatitude < -90 || nextLatitude > 90 || nextLongitude < -180 || nextLongitude > 180) {
-				return;
+	function closeOtherCards(card) {
+		mapState.cards.forEach(function (item) {
+			if (item !== card && item.el.classList.contains('is-open')) {
+				closeCard(item);
 			}
-
-			var nextPosition = L.latLng(nextLatitude, nextLongitude);
-			marker.setLatLng(nextPosition);
-			map.panTo(nextPosition);
-		}
-
-		latitudeField.addEventListener('change', updatePositionFromFields);
-		longitudeField.addEventListener('change', updatePositionFromFields);
-		zoomField.addEventListener('change', function () {
-			var nextZoom = parseInt(zoomField.value, 10);
-			if (nextZoom >= 1 && nextZoom <= 19) {
-				map.setZoom(nextZoom);
-			}
-		});
-
-		window.requestAnimationFrame(function () {
-			map.invalidateSize();
 		});
 	}
 
-	function initIconPicker() {
-		var iconField = document.getElementById('webdmitriev-map-icon');
-		var preview = document.getElementById('webdmitriev-map-icon-preview');
-		var selectButton = document.querySelector('[data-webdmitriev-map-icon-select]');
-		var removeButton = document.querySelector('[data-webdmitriev-map-icon-remove]');
+	function syncActiveName() {
+		var nameEl = document.querySelector('[data-webdmitriev-map-active-name]');
 
-		if (!iconField || !preview || !selectButton || !removeButton || !utils) {
+		if (!nameEl || !mapState.active) {
+			return;
+		}
+
+		var value = mapState.active.nameField ? mapState.active.nameField.value.trim() : '';
+		nameEl.textContent = value !== '' ? value : (strings.locationFallback || 'Location');
+	}
+
+	function setActiveCard(card, pan) {
+		mapState.active = card;
+
+		mapState.cards.forEach(function (item) {
+			var isActive = item === card;
+			item.el.classList.toggle('is-active', isActive);
+
+			if (item.marker && item.marker.dragging) {
+				if (isActive) {
+					item.marker.dragging.enable();
+				} else {
+					item.marker.dragging.disable();
+				}
+			}
+		});
+
+		syncActiveName();
+
+		if (pan !== false && card && card.marker && mapState.map) {
+			mapState.map.panTo(card.marker.getLatLng());
+		}
+	}
+
+	function createMarker(card) {
+		var coords = getCardCoords(card) || mapState.map.getCenter();
+		var iconInput = card.el.querySelector('[data-webdmitriev-map-icon-input]');
+
+		var marker = L.marker(coords, {
+			icon: utils.createIcon(iconInput ? iconInput.value : ''),
+			draggable: false,
+			title: strings.markerTitle || 'Drag the marker to change the coordinates',
+			alt: strings.markerAlt || 'Draggable location marker',
+			keyboard: true
+		}).addTo(mapState.map);
+
+		marker.on('dragend', function () {
+			writeCoords(card, marker.getLatLng());
+		});
+
+		marker.on('click', function () {
+			openCard(card);
+			closeOtherCards(card);
+			setActiveCard(card, false);
+		});
+
+		return marker;
+	}
+
+	function syncCardsOrder() {
+		var container = document.querySelector('[data-webdmitriev-map-locations]');
+
+		if (!container) {
+			return;
+		}
+
+		var ordered = [];
+		container.querySelectorAll('[data-webdmitriev-map-location]').forEach(function (el) {
+			mapState.cards.forEach(function (card) {
+				if (card.el === el) {
+					ordered.push(card);
+				}
+			});
+		});
+		mapState.cards = ordered;
+
+		mapState.cards.forEach(function (card, index) {
+			var up = card.el.querySelector('[data-webdmitriev-map-location-up]');
+			var down = card.el.querySelector('[data-webdmitriev-map-location-down]');
+
+			if (up) {
+				up.disabled = index === 0;
+			}
+			if (down) {
+				down.disabled = index === mapState.cards.length - 1;
+			}
+		});
+	}
+
+	function moveCard(card, direction) {
+		var container = card.el.parentNode;
+
+		if (direction < 0 && card.el.previousElementSibling) {
+			container.insertBefore(card.el, card.el.previousElementSibling);
+		} else if (direction > 0 && card.el.nextElementSibling) {
+			container.insertBefore(card.el.nextElementSibling, card.el);
+		}
+
+		syncCardsOrder();
+	}
+
+	function removeCard(card) {
+		if (mapState.cards.length <= 1) {
+			window.alert(strings.lastLocation || 'At least one location is required.');
+			return;
+		}
+
+		if (!window.confirm(strings.confirmRemove || 'Remove this location?')) {
+			return;
+		}
+
+		if (card.marker && mapState.map) {
+			mapState.map.removeLayer(card.marker);
+		}
+
+		card.el.remove();
+		mapState.cards = mapState.cards.filter(function (item) {
+			return item !== card;
+		});
+
+		if (mapState.active === card && mapState.cards.length) {
+			setActiveCard(mapState.cards[0], false);
+		}
+
+		syncCardsOrder();
+	}
+
+	function initIconControl(card) {
+		var control = card.el.querySelector('[data-webdmitriev-map-icon-control]');
+
+		if (!control || !utils) {
+			return;
+		}
+
+		var iconInput = control.querySelector('[data-webdmitriev-map-icon-input]');
+		var preview = control.querySelector('[data-webdmitriev-map-icon-preview]');
+		var selectButton = control.querySelector('[data-webdmitriev-map-icon-select]');
+		var removeButton = control.querySelector('[data-webdmitriev-map-icon-remove]');
+
+		if (!iconInput || !preview || !selectButton || !removeButton) {
 			return;
 		}
 
 		function refreshPreview() {
-			var url = iconField.value.trim();
+			var url = iconInput.value.trim();
 
 			if (url !== '') {
 				var safeUrl = url.replace(/["'<>\\]/g, '');
@@ -207,8 +322,8 @@
 				preview.innerHTML = utils.defaultIconHtml();
 			}
 
-			if (adminMarker) {
-				adminMarker.setIcon(utils.createIcon(url));
+			if (card.marker) {
+				card.marker.setIcon(utils.createIcon(url));
 			}
 		}
 
@@ -232,7 +347,7 @@
 				var attachment = frame.state().get('selection').first().toJSON();
 
 				if (attachment && attachment.url) {
-					iconField.value = attachment.url;
+					iconInput.value = attachment.url;
 					refreshPreview();
 				}
 			});
@@ -241,24 +356,22 @@
 		});
 
 		removeButton.addEventListener('click', function () {
-			iconField.value = '';
+			iconInput.value = '';
 			refreshPreview();
 		});
 
-		iconField.addEventListener('change', refreshPreview);
-		iconField.addEventListener('input', refreshPreview);
+		iconInput.addEventListener('change', refreshPreview);
+		iconInput.addEventListener('input', refreshPreview);
 	}
 
-	function initSocialLinks() {
-		var container = document.querySelector('[data-webdmitriev-map-social]');
-
+	function initSocialLinks(container) {
 		if (!container) {
 			return;
 		}
 
 		var rowsBox = container.querySelector('[data-webdmitriev-map-social-rows]');
 		var addButton = container.querySelector('[data-webdmitriev-map-social-add]');
-		var template = document.querySelector('[data-webdmitriev-map-social-template]');
+		var template = container.querySelector('[data-webdmitriev-map-social-template]');
 
 		if (!rowsBox || !addButton || !template) {
 			return;
@@ -316,7 +429,7 @@
 		rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').forEach(bindRow);
 
 		addButton.addEventListener('click', function () {
-			if (rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').length >= 6) {
+			if (rowsBox.querySelectorAll('[data-webdmitriev-map-social-row]').length >= MAX_SOCIAL_LINKS) {
 				return;
 			}
 
@@ -337,14 +450,237 @@
 		});
 	}
 
+	function bindCard(el) {
+		var card = {
+			el: el,
+			body: el.querySelector('[data-webdmitriev-map-location-body]'),
+			toggle: el.querySelector('[data-webdmitriev-map-location-toggle]'),
+			titleEl: el.querySelector('[data-webdmitriev-map-location-title]'),
+			nameField: el.querySelector('[data-webdmitriev-map-location-name]'),
+			latField: el.querySelector('[data-webdmitriev-map-lat]'),
+			lngField: el.querySelector('[data-webdmitriev-map-lng]'),
+			marker: null
+		};
+
+		if (card.titleEl && card.titleEl.textContent.trim() === '') {
+			card.titleEl.textContent = strings.locationFallback || 'Location';
+		}
+
+		if (card.toggle) {
+			card.toggle.addEventListener('click', function () {
+				var isOpen = card.el.classList.toggle('is-open');
+				card.body.hidden = !isOpen;
+				card.toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+				if (isOpen) {
+					closeOtherCards(card);
+					setActiveCard(card);
+				}
+			});
+		}
+
+		if (card.nameField && card.titleEl) {
+			card.nameField.addEventListener('input', function () {
+				var value = card.nameField.value.trim();
+				card.titleEl.textContent = value !== '' ? value : (strings.locationFallback || 'Location');
+
+				if (mapState.active === card) {
+					syncActiveName();
+				}
+			});
+		}
+
+		var locateButton = el.querySelector('[data-webdmitriev-map-locate]');
+		if (locateButton) {
+			locateButton.addEventListener('click', function () {
+				openCard(card);
+				closeOtherCards(card);
+				setActiveCard(card);
+
+				var picker = document.querySelector('.webdmitriev-map-admin__picker');
+				if (picker) {
+					picker.scrollIntoView({ behavior: 'smooth', block: 'start' });
+					picker.classList.add('is-flashed');
+					window.setTimeout(function () {
+						picker.classList.remove('is-flashed');
+					}, 1600);
+				}
+			});
+		}
+
+		var upButton = el.querySelector('[data-webdmitriev-map-location-up]');
+		var downButton = el.querySelector('[data-webdmitriev-map-location-down]');
+		var removeButton = el.querySelector('[data-webdmitriev-map-location-remove]');
+
+		if (upButton) {
+			upButton.addEventListener('click', function () {
+				moveCard(card, -1);
+			});
+		}
+		if (downButton) {
+			downButton.addEventListener('click', function () {
+				moveCard(card, 1);
+			});
+		}
+		if (removeButton) {
+			removeButton.addEventListener('click', function () {
+				removeCard(card);
+			});
+		}
+
+		[card.latField, card.lngField].forEach(function (field) {
+			if (!field) {
+				return;
+			}
+			field.addEventListener('change', function () {
+				var coords = getCardCoords(card);
+
+				if (coords && card.marker && mapState.map) {
+					card.marker.setLatLng(coords);
+					mapState.map.panTo(coords);
+				}
+			});
+		});
+
+		initSocialLinks(el.querySelector('[data-webdmitriev-map-social]'));
+		initIconControl(card);
+
+		return card;
+	}
+
+	function initCards() {
+		document.querySelectorAll('[data-webdmitriev-map-location]').forEach(function (el) {
+			mapState.cards.push(bindCard(el));
+		});
+		syncCardsOrder();
+	}
+
+	function initLocationAdd() {
+		var addButton = document.querySelector('[data-webdmitriev-map-location-add]');
+		var template = document.querySelector('[data-webdmitriev-map-location-template]');
+		var container = document.querySelector('[data-webdmitriev-map-locations]');
+
+		if (!addButton || !template || !container) {
+			return;
+		}
+
+		var nextIndex = container.querySelectorAll('[data-webdmitriev-map-location]').length;
+
+		addButton.addEventListener('click', function () {
+			if (mapState.cards.length >= MAX_LOCATIONS) {
+				return;
+			}
+
+			var fragment = template.content.cloneNode(true);
+			var el = fragment.querySelector('[data-webdmitriev-map-location]');
+
+			el.querySelectorAll('[name], [id], [for]').forEach(function (node) {
+				['name', 'id', 'for'].forEach(function (attr) {
+					if (node.hasAttribute(attr)) {
+						node.setAttribute(attr, node.getAttribute(attr).replace(/__LINDEX__/g, String(nextIndex)));
+					}
+				});
+			});
+
+			nextIndex += 1;
+			container.appendChild(el);
+
+			var card = bindCard(el);
+			mapState.cards.push(card);
+
+			if (mapState.map) {
+				card.marker = createMarker(card);
+				var center = mapState.map.getCenter();
+				card.marker.setLatLng(center);
+				writeCoords(card, center);
+			}
+
+			openCard(card);
+			closeOtherCards(card);
+			setActiveCard(card);
+			syncCardsOrder();
+
+			el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			if (card.nameField) {
+				card.nameField.focus();
+			}
+		});
+	}
+
+	function initMap() {
+		var container = document.getElementById('webdmitriev-map-admin-map');
+		var zoomField = document.getElementById('webdmitriev-map-zoom');
+
+		if (!container || !zoomField || !L || !utils) {
+			return;
+		}
+
+		var zoom = parseInt(zoomField.value, 10) || 16;
+		var center = null;
+
+		mapState.cards.forEach(function (card) {
+			if (!center) {
+				center = getCardCoords(card);
+			}
+		});
+
+		if (!center) {
+			center = { lat: 55.751244, lng: 37.618423 };
+		}
+
+		var map = L.map(container).setView([center.lat, center.lng], zoom);
+		map.attributionControl.setPrefix(false);
+		utils.createTiles().addTo(map);
+		mapState.map = map;
+
+		mapState.cards.forEach(function (card) {
+			card.marker = createMarker(card);
+		});
+
+		if (mapState.cards.length > 1) {
+			var group = L.featureGroup(mapState.cards.map(function (card) {
+				return card.marker;
+			}));
+			map.fitBounds(group.getBounds(), {
+				padding: [24, 24],
+				maxZoom: zoom
+			});
+		}
+
+		if (mapState.cards.length) {
+			setActiveCard(mapState.cards[0], false);
+		}
+
+		map.on('click', function (event) {
+			if (!mapState.active || !mapState.active.marker) {
+				return;
+			}
+			mapState.active.marker.setLatLng(event.latlng);
+			writeCoords(mapState.active, event.latlng);
+		});
+
+		map.on('zoomend', function () {
+			zoomField.value = map.getZoom();
+		});
+
+		zoomField.addEventListener('change', function () {
+			var nextZoom = parseInt(zoomField.value, 10);
+			if (nextZoom >= 1 && nextZoom <= 19) {
+				map.setZoom(nextZoom);
+			}
+		});
+
+		window.requestAnimationFrame(function () {
+			map.invalidateSize();
+		});
+	}
+
 	function initGeocodeSearch() {
 		var input = document.querySelector('[data-webdmitriev-map-geocode-input]');
 		var submit = document.querySelector('[data-webdmitriev-map-geocode-submit]');
 		var resultsBox = document.querySelector('[data-webdmitriev-map-geocode-results]');
-		var latitudeField = document.getElementById('webdmitriev-map-latitude');
-		var longitudeField = document.getElementById('webdmitriev-map-longitude');
 
-		if (!input || !submit || !resultsBox || !latitudeField || !longitudeField) {
+		if (!input || !submit || !resultsBox) {
 			return;
 		}
 
@@ -373,13 +709,13 @@
 				return;
 			}
 
-			latitudeField.value = latitude.toFixed(7);
-			longitudeField.value = longitude.toFixed(7);
+			var card = mapState.active;
 
-			if (adminMarker && adminMap && window.L) {
+			if (card && card.marker && mapState.map && window.L) {
 				var position = window.L.latLng(latitude, longitude);
-				adminMarker.setLatLng(position);
-				adminMap.setView(position, Math.max(adminMap.getZoom(), 16));
+				card.marker.setLatLng(position);
+				writeCoords(card, position);
+				mapState.map.setView(position, Math.max(mapState.map.getZoom(), 16));
 			}
 
 			hideResults();
@@ -459,31 +795,15 @@
 		});
 	}
 
-	function initLazyToggle() {
-		var checkbox = document.getElementById('webdmitriev-map-lazy-load');
-		var labelField = document.querySelector('[data-webdmitriev-map-lazy-label-field]');
-
-		if (!checkbox || !labelField) {
-			return;
-		}
-
-		function syncLabelField() {
-			labelField.hidden = !checkbox.checked;
-		}
-
-		checkbox.addEventListener('change', syncLabelField);
-		syncLabelField();
-	}
-
 	function init() {
 		initMapStyle();
+		initCards();
 		initMap();
+		initLocationAdd();
 		initCopyButton();
 		initHeightUnit();
-		initIconPicker();
 		initLazyToggle();
 		initGeocodeSearch();
-		initSocialLinks();
 	}
 
 	if (document.readyState === 'loading') {

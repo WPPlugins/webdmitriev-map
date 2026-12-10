@@ -8,16 +8,37 @@
 		element.textContent = strings.error || 'The map could not be loaded.';
 	}
 
+	function parseLocations(element) {
+		var raw = element.dataset.locations;
+
+		if (!raw) {
+			return [];
+		}
+
+		try {
+			var parsed = JSON.parse(raw);
+
+			if (!Array.isArray(parsed)) {
+				return [];
+			}
+
+			return parsed.filter(function (location) {
+				return location && Number.isFinite(location.lat) && Number.isFinite(location.lng);
+			});
+		} catch (error) {
+			return [];
+		}
+	}
+
 	function initMap(element) {
 		if (element.dataset.webdmitrievMapInitialized === 'true') {
 			return;
 		}
 
-		var latitude = parseFloat(element.dataset.latitude);
-		var longitude = parseFloat(element.dataset.longitude);
+		var locations = parseLocations(element);
 		var zoom = parseInt(element.dataset.zoom, 10);
 
-		if (!L || !utils || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+		if (!L || !utils || locations.length === 0) {
 			showError(element);
 			return;
 		}
@@ -29,26 +50,42 @@
 		element.dataset.webdmitrievMapInitialized = 'true';
 		element.dataset.clinicMapInitialized = 'true';
 
+		var main = locations[0];
 		var map = L.map(element, {
 			scrollWheelZoom: false,
 			zoomControl: true
-		}).setView([latitude, longitude], zoom);
+		}).setView([main.lat, main.lng], zoom);
 
 		map.attributionControl.setPrefix(false);
 		utils.createTiles().addTo(map);
 
-		var popupSource = document.getElementById(element.id + '-popup');
-		var marker = L.marker([latitude, longitude], {
-			icon: utils.createIcon(element.dataset.markerIcon),
-			title: strings.markerTitle || 'Show location details',
-			alt: strings.markerAlt || 'Location marker',
-			keyboard: true
-		}).addTo(map);
+		var markers = [];
 
-		if (popupSource) {
-			marker.bindPopup(popupSource.innerHTML, {
-				closeButton: true,
-				autoPanPadding: [24, 24]
+		locations.forEach(function (location) {
+			var marker = L.marker([location.lat, location.lng], {
+				icon: utils.createIcon(location.icon),
+				title: location.name || strings.markerTitle || 'Show location details',
+				alt: strings.markerAlt || 'Location marker',
+				keyboard: true
+			}).addTo(map);
+
+			var popupSource = document.getElementById(location.popup);
+
+			if (popupSource) {
+				marker.bindPopup(popupSource.innerHTML, {
+					closeButton: true,
+					autoPanPadding: [24, 24]
+				});
+			}
+
+			markers.push(marker);
+		});
+
+		if (markers.length > 1) {
+			var group = L.featureGroup(markers);
+			map.fitBounds(group.getBounds(), {
+				padding: [24, 24],
+				maxZoom: zoom
 			});
 		}
 

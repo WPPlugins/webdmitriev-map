@@ -4,28 +4,30 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.6.1
+Stable tag: 3.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
+A lightweight OpenStreetMap map with multiple customizable locations and marker icons, an interactive coordinate picker, and a shortcode.
 
 == Description ==
 
-WebDmitriev Map adds a single, precise location map to a WordPress website. It is designed for contact pages, local businesses, offices, clinics, shops, and other websites that need one marker and a concise popup rather than a complex store locator.
+WebDmitriev Map adds a precise location map with one or multiple markers to a WordPress website. It is designed for contact pages, local businesses, offices, clinics, shops, and other websites that need clear markers with concise popups rather than a complex store locator.
 
 The plugin uses Leaflet and OpenStreetMap tiles. Leaflet is bundled locally, no API key is required, and no map library is loaded from a third-party CDN.
 
 Features:
 
 * Gutenberg block with per-block height and zoom overrides and wide/full alignment.
-* One shared location with a custom name, address, destination link, and a multiline description.
-* Social links in the popup: up to 6 icons with links, each optionally opening in a new tab.
-* Custom marker icon: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library or paste an image URL. The default pin icon is used when no custom image is set.
+* Multiple locations (up to 50): each location has its own name, address, destination link, multiline description, social links, marker icon, and coordinates.
+* The locations accordion keeps settings tidy: the first location is the main one the map centers on, and locations can be reordered with arrows.
+* Social links in the popup: up to 6 icons with links per location, each optionally opening in a new tab.
+* Custom marker icon per location: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library. The default pin icon is used when no custom image is set.
 * The marker icon frame is fixed at 40x48 px; custom images are fitted into it and the size cannot be changed.
 * Manual latitude and longitude fields with decimal-comma support.
-* Interactive coordinate picker: click the map or drag the marker.
-* Address search in the picker: type an address and jump the marker to a found location (OpenStreetMap Nominatim, admin-side only).
+* Interactive coordinate picker with all markers on one map: open a location to make it active, then click the map, drag its marker, or use the address search. A banner always shows which location is being edited.
+* Address search in the picker: type an address and jump the active marker to a found location (OpenStreetMap Nominatim, admin-side only).
+* The frontend automatically fits the map view to show all markers.
 * Configurable zoom from 1 to 19.
 * Map height in pixels or percent.
 * Standard, grayscale, soft, high-contrast, and dark tile appearance presets with live administrator preview.
@@ -87,13 +89,13 @@ No. Leaflet and the standard public OpenStreetMap tile endpoint do not require a
 
 = Can I change the map colors? =
 
-Yes. Choose Standard, Grayscale, Soft, or High contrast in Map appearance. Soft combines reduced saturation, higher brightness, lower contrast, and a subtle warm tint. These presets use CSS filters on the tile layer only, so the marker, popup, controls, and attribution keep their normal colors.
+Yes. Choose Standard, Grayscale, Soft, High contrast, or Dark in Map appearance. Soft combines reduced saturation, higher brightness, lower contrast, and a subtle warm tint. These presets use CSS filters on the tile layer only, so the marker, popup, controls, and attribution keep their normal colors.
 
 Standard OpenStreetMap tiles are raster images. These presets change the overall appearance but cannot assign separate custom colors to roads, water, parks, or buildings. Such per-feature styling requires a compatible styled-tile provider.
 
 = Can I show multiple different locations? =
 
-The plugin stores one shared location. You can place the shortcode more than once and override height or zoom per instance, but every instance displays the same configured location.
+Yes. Add as many locations as you need on the settings page — up to 50. Every location has its own popup content and marker icon, and the frontend map automatically fits the view to show all markers. The first location in the list is the main one: it defines the initial map center for a single-location map and the label of the lazy-loading placeholder.
 
 = Why is my percentage-height map invisible? =
 
@@ -117,8 +119,8 @@ The public tile service is a shared community resource with usage limits and no 
 
 == Screenshots ==
 
-1. Settings page: location details, a multiline description, and social links with icons.
-2. Address search in the coordinate picker: type an address and pick from the results.
+1. Settings page: the locations accordion with per-location details, social links, and a marker icon.
+2. The coordinate picker shows all markers; a banner indicates which location is being edited.
 3. Privacy-friendly lazy loading: the map loads only after a visitor clicks the placeholder.
 4. The frontend popup with the description and social links.
 5. The Dark appearance preset on the frontend.
@@ -168,6 +170,16 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 3.0.0 =
+
+* Multiple locations: add as many markers as needed (up to 50), each with its own name, address, destination link, multiline description, social links, marker icon, and coordinates.
+* Redesigned settings page: locations are managed in an accordion with reordering arrows and removal confirmation; the first location is the main one the map centers on.
+* The coordinate picker displays all markers: open a location to make it active, then click the map, drag its marker, or use the address search to update its coordinates.
+* A banner above the picker always shows which location is being edited, and each location has a "Locate on the map" button that activates it and scrolls to the map.
+* The frontend displays all markers on one map and automatically fits the view to show them all when there is more than one.
+* Settings from previous versions migrate automatically: the existing location becomes the first one in the list, keeping all its content.
+* Plugin CSS and JavaScript files are now cache-busted by file modification time, so updates apply without a hard browser refresh.
 
 = 2.6.1 =
 
@@ -251,6 +263,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 3.0.0 =
+
+Adds multiple locations with a redesigned settings page. Your existing location migrates automatically and keeps working; no action is required after updating.
 
 = 2.6.1 =
 
