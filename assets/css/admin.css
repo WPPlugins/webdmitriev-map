@@ -668,6 +668,24 @@
 	transform: rotate(225deg);
 }
 
+.webdmitriev-map-location__num {
+	flex: 0 0 auto;
+	min-width: 22px;
+	padding: 1px 5px;
+	border-radius: 8px;
+	background: #f0f0f1;
+	color: #646970;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.6;
+	text-align: center;
+}
+
+.webdmitriev-map-location.is-active .webdmitriev-map-location__num {
+	background: #0064e6;
+	color: #fff;
+}
+
 .webdmitriev-map-location__title {
 	overflow: hidden;
 	text-overflow: ellipsis;

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 3.0.0\n"
+"Project-Id-Version: WebDmitriev Map 3.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -231,11 +231,19 @@ msgid "Location"
 msgstr ""
 
 #: assets/js/block-editor.js
-msgid "The block displays the shared location. Edit its name, address, coordinates, and marker icon on the plugin settings page."
+msgid "Location number"
 msgstr ""
 
 #: assets/js/block-editor.js
-msgid "Edit location"
+msgid "Show one location instead of all. Numbers match the list on the settings page; 0 or empty shows all locations."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "The block displays the shared locations. Edit names, addresses, coordinates, and marker icons on the plugin settings page."
+msgstr ""
+
+#: assets/js/block-editor.js
+msgid "Edit locations"
 msgstr ""
 
 #: assets/js/block-editor.js
@@ -344,7 +352,7 @@ msgid "Locations"
 msgstr ""
 
 #: webdmitriev-map.php
-msgid "The first location is the main one: the map centers on it. Select a location to move its marker on the map."
+msgid "The first location is the main one: the map centers on it. Select a location to move its marker on the map. To show a single location, use its number in the shortcode: [webdmitriev_map location=\"2\"]."
 msgstr ""
 
 #: webdmitriev-map.php
@@ -405,4 +413,20 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "Activates this location and scrolls to the map: clicks and search will update its coordinates."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Schema.org markup"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Add JSON-LD structured data for the locations"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Outputs Place schema with names, addresses, and coordinates so search engines can understand the locations shown on the map."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Duplicate location"
 msgstr ""

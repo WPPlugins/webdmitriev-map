@@ -248,6 +248,7 @@
 		mapState.cards.forEach(function (card, index) {
 			var up = card.el.querySelector('[data-webdmitriev-map-location-up]');
 			var down = card.el.querySelector('[data-webdmitriev-map-location-down]');
+			var numEl = card.el.querySelector('[data-webdmitriev-map-location-num]');
 
 			if (up) {
 				up.disabled = index === 0;
@@ -255,7 +256,28 @@
 			if (down) {
 				down.disabled = index === mapState.cards.length - 1;
 			}
+			if (numEl) {
+				numEl.textContent = String(index + 1);
+			}
 		});
+	}
+
+	function nextLocationIndex() {
+		var container = document.querySelector('[data-webdmitriev-map-locations]');
+		var max = -1;
+
+		if (!container) {
+			return 0;
+		}
+
+		container.querySelectorAll('[name]').forEach(function (node) {
+			var match = /\[locations\]\[(\d+)\]\[/.exec(node.getAttribute('name') || '');
+			if (match) {
+				max = Math.max(max, parseInt(match[1], 10));
+			}
+		});
+
+		return max + 1;
 	}
 
 	function moveCard(card, direction) {
@@ -294,6 +316,123 @@
 		}
 
 		syncCardsOrder();
+	}
+
+	function duplicateCard(card) {
+		if (mapState.cards.length >= MAX_LOCATIONS) {
+			return;
+		}
+
+		var template = document.querySelector('[data-webdmitriev-map-location-template]');
+
+		if (!template) {
+			return;
+		}
+
+		var index = nextLocationIndex();
+		var fragment = template.content.cloneNode(true);
+		var el = fragment.querySelector('[data-webdmitriev-map-location]');
+
+		el.querySelectorAll('[name], [id], [for]').forEach(function (node) {
+			['name', 'id', 'for'].forEach(function (attr) {
+				if (node.hasAttribute(attr)) {
+					node.setAttribute(attr, node.getAttribute(attr).replace(/__LINDEX__/g, String(index)));
+				}
+			});
+		});
+
+		// Copy the text field values from the source card.
+		['name', 'address', 'link', 'latitude', 'longitude'].forEach(function (field) {
+			var source = card.el.querySelector('[name$="[' + field + ']"]');
+			var target = el.querySelector('[name$="[' + field + ']"]');
+
+			if (source && target) {
+				target.value = source.value;
+			}
+		});
+
+		var sourceDescription = card.el.querySelector('textarea[name$="[description]"]');
+		var targetDescription = el.querySelector('textarea[name$="[description]"]');
+		if (sourceDescription && targetDescription) {
+			targetDescription.value = sourceDescription.value;
+		}
+
+		var sourceIcon = card.el.querySelector('[data-webdmitriev-map-icon-input]');
+		var targetIcon = el.querySelector('[data-webdmitriev-map-icon-input]');
+		if (sourceIcon && targetIcon) {
+			targetIcon.value = sourceIcon.value;
+		}
+
+		var titleEl = el.querySelector('[data-webdmitriev-map-location-title]');
+		if (titleEl && card.nameField) {
+			var name = card.nameField.value.trim();
+			titleEl.textContent = name !== '' ? name : (strings.locationFallback || 'Location');
+		}
+
+		// Copy the social link rows.
+		var sourceRows = card.el.querySelectorAll('[data-webdmitriev-map-social-row]');
+		var rowsBox = el.querySelector('[data-webdmitriev-map-social-rows]');
+		var socialTemplate = el.querySelector('[data-webdmitriev-map-social-template]');
+
+		if (sourceRows.length && rowsBox && socialTemplate) {
+			sourceRows.forEach(function (sourceRow, rowIndex) {
+				var rowFragment = socialTemplate.content.cloneNode(true);
+				var row = rowFragment.querySelector('[data-webdmitriev-map-social-row]');
+
+				row.querySelectorAll('[name]').forEach(function (field) {
+					field.name = field.name.replace(/__INDEX__/g, String(rowIndex));
+				});
+
+				var sourceIconInput = sourceRow.querySelector('[data-webdmitriev-map-social-icon]');
+				var sourceUrl = sourceRow.querySelector('input[type="url"]');
+				var sourceTab = sourceRow.querySelector('input[type="checkbox"]');
+
+				var targetIconInput = row.querySelector('[data-webdmitriev-map-social-icon]');
+				var targetUrl = row.querySelector('input[type="url"]');
+				var targetTab = row.querySelector('input[type="checkbox"]');
+
+				if (sourceIconInput && targetIconInput) {
+					targetIconInput.value = sourceIconInput.value;
+
+					var preview = row.querySelector('[data-webdmitriev-map-social-preview]');
+					if (preview && sourceIconInput.value.trim() !== '') {
+						preview.innerHTML = '<img src="' + sourceIconInput.value.trim().replace(/["'<>\\]/g, '') + '" alt="">';
+					}
+				}
+				if (sourceUrl && targetUrl) {
+					targetUrl.value = sourceUrl.value;
+				}
+				if (sourceTab && targetTab) {
+					targetTab.checked = sourceTab.checked;
+				}
+
+				rowsBox.appendChild(row);
+			});
+		}
+
+		card.el.parentNode.insertBefore(el, card.el.nextElementSibling);
+
+		var newCard = bindCard(el);
+		mapState.cards.push(newCard);
+
+		if (mapState.map) {
+			newCard.marker = createMarker(newCard);
+		}
+
+		// Refresh the marker icon preview and the marker itself.
+		if (targetIcon) {
+			targetIcon.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+
+		openCard(newCard);
+		closeOtherCards(newCard);
+		setActiveCard(newCard);
+		syncCardsOrder();
+
+		el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		if (newCard.nameField) {
+			newCard.nameField.focus();
+		}
 	}
 
 	function initIconControl(card) {
@@ -511,7 +650,13 @@
 		var upButton = el.querySelector('[data-webdmitriev-map-location-up]');
 		var downButton = el.querySelector('[data-webdmitriev-map-location-down]');
 		var removeButton = el.querySelector('[data-webdmitriev-map-location-remove]');
+		var duplicateButton = el.querySelector('[data-webdmitriev-map-location-duplicate]');
 
+		if (duplicateButton) {
+			duplicateButton.addEventListener('click', function () {
+				duplicateCard(card);
+			});
+		}
 		if (upButton) {
 			upButton.addEventListener('click', function () {
 				moveCard(card, -1);
@@ -564,25 +709,23 @@
 			return;
 		}
 
-		var nextIndex = container.querySelectorAll('[data-webdmitriev-map-location]').length;
-
 		addButton.addEventListener('click', function () {
 			if (mapState.cards.length >= MAX_LOCATIONS) {
 				return;
 			}
 
+			var index = nextLocationIndex();
 			var fragment = template.content.cloneNode(true);
 			var el = fragment.querySelector('[data-webdmitriev-map-location]');
 
 			el.querySelectorAll('[name], [id], [for]').forEach(function (node) {
 				['name', 'id', 'for'].forEach(function (attr) {
 					if (node.hasAttribute(attr)) {
-						node.setAttribute(attr, node.getAttribute(attr).replace(/__LINDEX__/g, String(nextIndex)));
+						node.setAttribute(attr, node.getAttribute(attr).replace(/__LINDEX__/g, String(index)));
 					}
 				});
 			});
 
-			nextIndex += 1;
 			container.appendChild(el);
 
 			var card = bindCard(el);

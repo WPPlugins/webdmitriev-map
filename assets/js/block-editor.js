@@ -128,11 +128,22 @@
 						title: __('Location', 'webdmitriev-map'),
 						initialOpen: false
 					},
+						el(TextControl, {
+							label: __('Location number', 'webdmitriev-map'),
+							help: __('Show one location instead of all. Numbers match the list on the settings page; 0 or empty shows all locations.', 'webdmitriev-map'),
+							type: 'number',
+							min: 0,
+							value: attributes.location,
+							onChange: function (value) {
+								var num = parseInt(value, 10);
+								setAttributes({ location: Number.isFinite(num) && num > 0 ? num : undefined });
+							}
+						}),
 						el('p', { className: 'webdmitriev-map-block__note' },
-							__('The block displays the shared location. Edit its name, address, coordinates, and marker icon on the plugin settings page.', 'webdmitriev-map')
+							__('The block displays the shared locations. Edit names, addresses, coordinates, and marker icons on the plugin settings page.', 'webdmitriev-map')
 						),
 						blockData.settingsUrl
-							? el(ExternalLink, { href: blockData.settingsUrl }, __('Edit location', 'webdmitriev-map'))
+							? el(ExternalLink, { href: blockData.settingsUrl }, __('Edit locations', 'webdmitriev-map'))
 							: null
 					)
 				),
