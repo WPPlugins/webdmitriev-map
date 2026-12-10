@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WebDmitriev Map 2.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
+"POT-Creation-Date: 2026-12-09 17:30+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: WebDmitriev Map build\n"
+"X-Domain: webdmitriev-map\n"
+
+#: webdmitriev-map.php:4
+msgid "A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode."
+msgstr ""
+
+#: webdmitriev-map.php:76
+msgid "My location"
+msgstr ""
+
+#: webdmitriev-map.php:157
+msgid "The map could not be loaded."
+msgstr ""
+
+#: webdmitriev-map.php:158
+msgid "Show location details"
+msgstr ""
+
+#: webdmitriev-map.php:159
+msgid "Location marker"
+msgstr ""
+
+#. %s: location name.
+#: webdmitriev-map.php:218
+msgid "Map: %s"
+msgstr ""
+
+#: webdmitriev-map.php:227
+msgid "View location details"
+msgstr ""
+
+#: webdmitriev-map.php:231
+msgid "Enable JavaScript to view the interactive map."
+msgstr ""
+
+#: webdmitriev-map.php:258
+msgid "Enter a location name. The previous name has been kept."
+msgstr ""
+
+#: webdmitriev-map.php:273
+msgid "Latitude must be a number between -90 and 90. The previous value has been kept."
+msgstr ""
+
+#: webdmitriev-map.php:284
+msgid "Longitude must be a number between -180 and 180. The previous value has been kept."
+msgstr ""
+
+#: webdmitriev-map.php:380
+msgid "Copied"
+msgstr ""
+
+#: webdmitriev-map.php:381
+msgid "Copy the shortcode manually."
+msgstr ""
+
+#: webdmitriev-map.php:382
+msgid "Drag the marker to change the coordinates"
+msgstr ""
+
+#: webdmitriev-map.php:383
+msgid "Draggable location marker"
+msgstr ""
+
+#: webdmitriev-map.php:401
+msgid "Configure the marker and popup content, then add <code>[webdmitriev_map]</code> to any post or page."
+msgstr ""
+
+#: webdmitriev-map.php:410
+msgid "Location details"
+msgstr ""
+
+#: webdmitriev-map.php:413
+msgid "Location name"
+msgstr ""
+
+#: webdmitriev-map.php:415
+msgid "Used as the popup heading and the accessible map label."
+msgstr ""
+
+#: webdmitriev-map.php:419
+msgid "Address"
+msgstr ""
+
+#: webdmitriev-map.php:420
+msgid "10 Example Street"
+msgstr ""
+
+#: webdmitriev-map.php:424
+msgid "Location page URL"
+msgstr ""
+
+#: webdmitriev-map.php:426
+msgid "If filled in, the popup will include a link to this page."
+msgstr ""
+
+#: webdmitriev-map.php:431
+msgid "Latitude"
+msgstr ""
+
+#: webdmitriev-map.php:435
+msgid "Longitude"
+msgstr ""
+
+#: webdmitriev-map.php:442
+msgid "Zoom"
+msgstr ""
+
+#: webdmitriev-map.php:444
+msgid "From 1 to 19."
+msgstr ""
+
+#: webdmitriev-map.php:447
+msgid "Frontend height"
+msgstr ""
+
+#: webdmitriev-map.php:450
+msgid "Height unit"
+msgstr ""
+
+#: webdmitriev-map.php:455
+msgid "Pixels: 200–1200; percent: 10–100. Percentage height requires a parent container with an explicit height."
+msgstr ""
+
+#: webdmitriev-map.php:460
+msgid "Map appearance"
+msgstr ""
+
+#: webdmitriev-map.php:462
+msgid "Standard"
+msgstr ""
+
+#: webdmitriev-map.php:463
+msgid "Grayscale"
+msgstr ""
+
+#: webdmitriev-map.php:464
+msgid "Soft"
+msgstr ""
+
+#: webdmitriev-map.php:465
+msgid "High contrast"
+msgstr ""
+
+#: webdmitriev-map.php:467
+msgid "Changes only the map tiles. The marker, popup, and controls keep their colors."
+msgstr ""
+
+#: webdmitriev-map.php:474
+msgid "Position on the map"
+msgstr ""
+
+#: webdmitriev-map.php:475
+msgid "Click the map or drag the marker."
+msgstr ""
+
+#: webdmitriev-map.php:477
+msgid "Automatic coordinates"
+msgstr ""
+
+#: webdmitriev-map.php:479
+msgid "Location coordinate picker"
+msgstr ""
+
+#: webdmitriev-map.php:482
+msgid "Shortcode"
+msgstr ""
+
+#: webdmitriev-map.php:485
+msgid "Copy"
+msgstr ""
+
+#: webdmitriev-map.php:491
+msgid "Save settings"
+msgstr ""
+
+#: webdmitriev-map.php:501
+msgid "Settings"
+msgstr ""
+
+#: webdmitriev-map.php:312
+msgid "The marker icon must be a PNG, JPG, WEBP, GIF, or SVG image URL. The previous icon has been kept."
+msgstr ""
+
+#: webdmitriev-map.php:407
+msgid "Select marker icon"
+msgstr ""
+
+#: webdmitriev-map.php:408
+msgid "Use this icon"
+msgstr ""
+
+#: webdmitriev-map.php:409
+msgid "Default marker icon"
+msgstr ""
+
+#: webdmitriev-map.php:410
+msgid "Custom marker icon"
+msgstr ""
+
+#: webdmitriev-map.php:457
+msgid "Marker icon"
+msgstr ""
+
+#: webdmitriev-map.php:469
+msgid "Select image"
+msgstr ""
+
+#: webdmitriev-map.php:470
+msgid "Remove"
+msgstr ""
+
+#: webdmitriev-map.php:472
+msgid "PNG, JPG, WEBP, GIF, or SVG, recommended size 40x48 px. The image is fitted into the fixed 40x48 px frame; the icon size cannot be changed."
+msgstr ""
+

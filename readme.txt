@@ -1,0 +1,214 @@
+=== WebDmitriev Map ===
+Contributors: webdmitriev
+Tags: map, openstreetmap, leaflet, shortcode, location
+Requires at least: 6.0
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 2.3.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
+
+== Description ==
+
+WebDmitriev Map adds a single, precise location map to a WordPress website. It is designed for contact pages, local businesses, offices, clinics, shops, and other websites that need one marker and a concise popup rather than a complex store locator.
+
+The plugin uses Leaflet and OpenStreetMap tiles. Leaflet is bundled locally, no API key is required, and no map library is loaded from a third-party CDN.
+
+Features:
+
+* One shared location with a custom name, address, and destination link.
+* Custom marker icon: upload a PNG, JPG, WEBP, GIF, or SVG via the Media Library or paste an image URL. The default pin icon is used when no custom image is set.
+* The marker icon frame is fixed at 40x48 px; custom images are fitted into it and the size cannot be changed.
+* Manual latitude and longitude fields with decimal-comma support.
+* Interactive coordinate picker: click the map or drag the marker.
+* Configurable zoom from 1 to 19.
+* Map height in pixels or percent.
+* Standard, grayscale, soft, and high-contrast tile appearance presets with live administrator preview.
+* Per-shortcode height and zoom overrides.
+* Accessible marker, popup, controls, and map label.
+* Responsive layout and reduced-motion support.
+* Frontend assets load only when the map shortcode is present or rendered.
+* English and Russian interface translations.
+* No tracking, embedded map advertising, user accounts, or API keys.
+
+Use the shortcode:
+
+[webdmitriev_map]
+
+Optional attributes:
+
+* `height` — 200–1200 pixels or 10–100 percent.
+* `height_unit` — `px` or `%`.
+* `zoom` — a value from 1 to 19.
+
+Examples:
+
+[webdmitriev_map height="500" height_unit="px" zoom="17"]
+[webdmitriev_map height="100" height_unit="%"]
+[webdmitriev_map height="100%"]
+
+For percentage height, the parent container must have an explicit height. Otherwise, the browser may calculate the map height as zero.
+
+== Installation ==
+
+1. In WordPress, go to Plugins > Add New and search for WebDmitriev Map, or upload the plugin ZIP.
+2. Activate the plugin.
+3. Open WebDmitriev Map in the administrator menu.
+4. Enter the location name, optional address and link, coordinates, zoom, height, and map appearance.
+5. Click the map or drag the marker to refine the position, then save the settings.
+6. Add `[webdmitriev_map]` to a post, page, or another shortcode-aware area.
+
+== Upgrading from Clinic Map 1.x ==
+
+WebDmitriev Map 2.0.0 is the public, universal successor to the private Clinic Map plugin.
+
+1. Back up the website and database.
+2. Deactivate Clinic Map, but do not delete it yet.
+3. Install and activate WebDmitriev Map.
+4. Open WebDmitriev Map and verify the migrated name, address, link, coordinates, zoom, and height.
+5. Check the page that contains the old shortcode.
+6. After verification, the old Clinic Map plugin can be deleted.
+
+The previous `[clinic_map]` shortcode remains supported as a legacy alias, so existing content does not need to be rewritten immediately. New content should use `[webdmitriev_map]`.
+
+Settings are copied from `clinic_map_settings` during activation. The legacy option is not changed or removed by WebDmitriev Map.
+
+== Frequently Asked Questions ==
+
+= Does the plugin require an API key? =
+
+No. Leaflet and the standard public OpenStreetMap tile endpoint do not require an API key in this plugin.
+
+= Can I change the map colors? =
+
+Yes. Choose Standard, Grayscale, Soft, or High contrast in Map appearance. Soft combines reduced saturation, higher brightness, lower contrast, and a subtle warm tint. These presets use CSS filters on the tile layer only, so the marker, popup, controls, and attribution keep their normal colors.
+
+Standard OpenStreetMap tiles are raster images. These presets change the overall appearance but cannot assign separate custom colors to roads, water, parks, or buildings. Such per-feature styling requires a compatible styled-tile provider.
+
+= Can I show multiple different locations? =
+
+The plugin stores one shared location. You can place the shortcode more than once and override height or zoom per instance, but every instance displays the same configured location.
+
+= Why is my percentage-height map invisible? =
+
+A percentage is calculated from the parent element's height. Give the parent container an explicit height, for example 500px, or use a pixel value in the shortcode instead.
+
+= Are map resources loaded on every page? =
+
+No. The plugin detects the shortcode in post content and also enqueues assets when the shortcode is rendered. Pages without the map do not load its frontend CSS or JavaScript.
+
+= Can I hide the visible shortcode after deleting the plugin? =
+
+WordPress displays an unregistered shortcode as plain text. This behavior happens after a plugin is removed and cannot be controlled by the removed plugin itself. Delete or replace the shortcode in content before removing the plugin, or handle missing shortcodes in the active theme.
+
+= What happens to my settings when I deactivate or delete the plugin? =
+
+Deactivation preserves settings. Deleting WebDmitriev Map through the WordPress administrator removes its own `webdmitriev_map_settings` option. It does not delete the legacy Clinic Map option.
+
+= Can I use the public OpenStreetMap tiles on a high-traffic website? =
+
+The public tile service is a shared community resource with usage limits and no service-level guarantee. Review its tile usage policy. For heavy traffic or commercial service requirements, use an appropriate tile provider and adapt the tile endpoint to that provider's terms.
+
+== Screenshots ==
+
+1. Settings page: location details, custom marker icon, and the interactive coordinate picker.
+2. The map on the frontend with the location popup.
+
+== External services ==
+
+This plugin connects visitors' and administrators' browsers to the public OpenStreetMap tile server:
+
+* Service: OpenStreetMap standard tile service.
+* Endpoint: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
+* Purpose: displaying raster map tiles in the administrator coordinate picker and on frontend pages that render the shortcode.
+* When requests occur: only when a map is displayed. No tiles are requested on frontend pages without the map.
+* Data involved: requested tile coordinates and normal HTTP connection metadata, such as IP address and browser user agent, are processed by the service to deliver the tiles. The plugin does not send the configured location name, address, or destination link to this service.
+* API key or account: not required.
+
+OpenStreetMap tile usage policy:
+https://operations.osmfoundation.org/policies/tiles/
+
+OpenStreetMap Foundation privacy policy:
+https://osmfoundation.org/wiki/Privacy_Policy
+
+The plugin makes no server-side requests to OpenStreetMap. Map tiles are requested directly by the browser. The server hosting WordPress must allow visitors to reach the tile endpoint for the map images to appear.
+
+== Third-party components ==
+
+Leaflet 1.9.4 is included locally under the BSD 2-Clause License. Its license is included in `assets/leaflet/LICENSE`.
+
+Map data and tiles are © OpenStreetMap contributors. The required OpenStreetMap attribution remains visible on both maps:
+https://www.openstreetmap.org/copyright
+
+== Privacy ==
+
+WebDmitriev Map stores the configured location details in the WordPress database. It does not set cookies, create user accounts, add analytics, or track visitors.
+
+When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
+
+== Changelog ==
+
+= 2.3.0 =
+
+* Added a customizable marker icon: choose an image from the Media Library or paste an image URL.
+* Supported icon formats: PNG, JPG, WEBP, GIF, and SVG. The icon is fitted into the fixed 40x48 px frame; the size is not configurable.
+* Added a live icon preview on the settings page and on the administrator coordinate picker.
+* The default pin icon remains in place when no custom image is set; removing the custom image restores it.
+
+= 2.2.0 =
+
+* Refined the Light preset into a softer, warmer appearance inspired by light business maps.
+* Renamed the visible Light option to Soft while preserving the existing `light` setting value.
+* Adjusted the Soft filter to retain more map detail with reduced saturation, higher brightness, lower contrast, and a subtle warm tint.
+* Existing Light selections apply the new Soft appearance automatically without saving settings again.
+
+= 2.1.0 =
+
+* Added Standard, Grayscale, Light, and High contrast map appearance presets.
+* Added live appearance preview to the administrator coordinate picker.
+* Applied color filters only to map tiles, preserving marker, popup, control, and attribution colors.
+* Kept existing installations on the Standard appearance by default.
+
+= 2.0.0 =
+
+* Renamed and prepared the plugin for public distribution as WebDmitriev Map.
+* Replaced clinic-specific fields and graphics with universal location settings and a neutral marker.
+* Added the primary `[webdmitriev_map]` shortcode.
+* Kept `[clinic_map]` as a legacy shortcode alias.
+* Added automatic settings migration from Clinic Map 1.x.
+* Added English source strings and a Russian translation.
+* Preserved pixel and percentage heights, shortcode overrides, and conditional asset loading.
+* Documented OpenStreetMap requests, privacy considerations, licensing, and upgrade steps.
+
+= 1.1.0 =
+
+* Added pixel and percentage height units.
+* Added `height_unit` and the shorthand `height="100%"` shortcode forms.
+
+= 1.0.1 =
+
+* Removed the Leaflet prefix from attribution while retaining OpenStreetMap attribution.
+
+= 1.0.0 =
+
+* Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
+
+== Upgrade Notice ==
+
+= 2.3.0 =
+
+Adds a customizable marker icon with Media Library support. The default pin icon is kept when no custom image is set, so no action is required after updating.
+
+= 2.2.0 =
+
+The Light appearance is now Soft: a warmer, more balanced preset. Existing selections update automatically and no settings migration is required.
+
+= 2.1.0 =
+
+Adds four map appearance presets with live preview. Existing maps retain the Standard appearance until another option is selected.
+
+= 2.0.0 =
+
+Universal public release. Settings migrate from Clinic Map 1.x during activation, and the old shortcode remains supported.
