@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WebDmitriev Map
  * Description:       A lightweight OpenStreetMap map with one custom location, a customizable marker icon, an interactive coordinate picker, and a shortcode.
- * Version:           2.4.1
+ * Version:           2.5.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            webdmitriev
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WebDmitriev_Map_Plugin {
-	const VERSION            = '2.4.1';
+	const VERSION            = '2.5.0';
 	const LEAFLET_VER        = '1.9.4';
 	const OPTION_NAME        = 'webdmitriev_map_settings';
 	const LEGACY_OPTION_NAME = 'clinic_map_settings';
@@ -86,7 +86,9 @@ final class WebDmitriev_Map_Plugin {
 			'height_unit'   => 'px',
 			'map_style'     => 'standard',
 			'marker_icon'   => '',
-			'block_enabled' => true,
+			'block_enabled'      => true,
+			'lazy_load'          => false,
+			'lazy_button_label'  => '',
 		);
 	}
 
@@ -297,8 +299,15 @@ final class WebDmitriev_Map_Plugin {
 		$height    = '%' === $height_unit ? min( 100, max( 10, $height ) ) : min( 1200, max( 200, $height ) );
 		$zoom      = min( 19, max( 1, absint( $atts['zoom'] ) ) );
 		$map_style = $this->normalize_map_style( $settings['map_style'] );
+		$lazy      = ! empty( $settings['lazy_load'] );
+		$lazy_label = isset( $settings['lazy_button_label'] ) && '' !== trim( (string) $settings['lazy_button_label'] )
+			? trim( (string) $settings['lazy_button_label'] )
+			: __( 'Load map', 'webdmitriev-map' );
 		$map_class = 'webdmitriev-map webdmitriev-map--style-' . $map_style . ' clinic-map';
-		$map_id    = 'webdmitriev-map-' . ++$this->map_counter;
+		if ( $lazy ) {
+			$map_class .= ' webdmitriev-map--lazy';
+		}
+		$map_id = 'webdmitriev-map-' . ++$this->map_counter;
 
 		ob_start();
 		?>
@@ -312,9 +321,16 @@ final class WebDmitriev_Map_Plugin {
 			data-longitude="<?php echo esc_attr( $settings['longitude'] ); ?>"
 			data-zoom="<?php echo esc_attr( $zoom ); ?>"
 			data-marker-icon="<?php echo esc_attr( $settings['marker_icon'] ); ?>"
+			<?php if ( $lazy ) : ?>
+				data-lazy="true"
+			<?php endif; ?>
 			role="region"
 			aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Map: %s', 'webdmitriev-map' ), $settings['location_name'] ) ); ?>"
-		></div>
+		><?php if ( $lazy ) : ?><button type="button" class="webdmitriev-map__lazy" data-webdmitriev-map-lazy aria-label="<?php echo esc_attr( sprintf( /* translators: %s: location name. */ __( 'Load the interactive map: %s', 'webdmitriev-map' ), $settings['location_name'] ) ); ?>">
+				<svg class="webdmitriev-map__lazy-pin" viewBox="0 0 40 48" width="40" height="48" aria-hidden="true" focusable="false"><path d="M20 0C8.95 0 0 8.95 0 20c0 15.2 18.1 26.75 18.86 27.28a1.75 1.75 0 0 0 2.28 0C21.9 46.75 40 35.2 40 20 40 8.95 31.05 0 20 0Z" fill="#0064E6"/><circle cx="20" cy="18" r="11" fill="#fff"/><circle cx="20" cy="18" r="5" fill="#0064E6"/></svg>
+				<span class="webdmitriev-map__lazy-title"><?php echo esc_html( $settings['location_name'] ); ?></span>
+				<span class="webdmitriev-map__lazy-action"><?php echo esc_html( $lazy_label ); ?></span>
+			</button><?php endif; ?></div>
 		<div id="<?php echo esc_attr( $map_id ); ?>-popup" class="webdmitriev-map__popup-source clinic-map__popup-source" hidden>
 			<div class="webdmitriev-map-popup clinic-map-popup">
 				<strong class="webdmitriev-map-popup__title clinic-map-popup__title"><?php echo esc_html( $settings['location_name'] ); ?></strong>
@@ -413,6 +429,10 @@ final class WebDmitriev_Map_Plugin {
 		}
 
 		$output['block_enabled'] = ! empty( $input['block_enabled'] );
+		$output['lazy_load']     = ! empty( $input['lazy_load'] );
+
+		$lazy_label = isset( $input['lazy_button_label'] ) ? sanitize_text_field( $input['lazy_button_label'] ) : '';
+		$output['lazy_button_label'] = $lazy_label;
 
 		return $output;
 	}
@@ -620,6 +640,21 @@ final class WebDmitriev_Map_Plugin {
 								<span><?php esc_html_e( 'Show the block in the editor inserter', 'webdmitriev-map' ); ?></span>
 							</label>
 							<p class="description"><?php esc_html_e( 'If you only use the shortcode, hide the block from the inserter. Maps already added as blocks keep working.', 'webdmitriev-map' ); ?></p>
+						</div>
+
+						<div class="webdmitriev-map-field">
+							<span class="webdmitriev-map-field__title"><?php esc_html_e( 'Lazy loading', 'webdmitriev-map' ); ?></span>
+							<label class="webdmitriev-map-checkbox" for="webdmitriev-map-lazy-load">
+								<input type="checkbox" id="webdmitriev-map-lazy-load" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[lazy_load]" value="1" <?php checked( ! empty( $settings['lazy_load'] ) ); ?>>
+								<span><?php esc_html_e( 'Load the map only after a visitor clicks the placeholder', 'webdmitriev-map' ); ?></span>
+							</label>
+							<p class="description"><?php esc_html_e( 'Shows a privacy-friendly placeholder instead of the map. OpenStreetMap tiles are requested only when a visitor chooses to load the map.', 'webdmitriev-map' ); ?></p>
+
+							<div class="webdmitriev-map-field webdmitriev-map-field--nested">
+								<label for="webdmitriev-map-lazy-button-label"><?php esc_html_e( 'Button label', 'webdmitriev-map' ); ?></label>
+								<input type="text" id="webdmitriev-map-lazy-button-label" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[lazy_button_label]" value="<?php echo esc_attr( $settings['lazy_button_label'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Load map', 'webdmitriev-map' ); ?>">
+								<p class="description"><?php esc_html_e( 'Text of the placeholder button. Leave empty to use the default "Load map".', 'webdmitriev-map' ); ?></p>
+							</div>
 						</div>
 					</section>
 

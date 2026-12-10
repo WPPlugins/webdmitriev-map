@@ -64,8 +64,30 @@
 		}
 	}
 
+	function activateLazy(element, trigger) {
+		if (trigger) {
+			trigger.remove();
+		}
+		element.removeAttribute('data-lazy');
+		element.classList.remove('webdmitriev-map--lazy');
+		initMap(element);
+	}
+
 	function init() {
-		document.querySelectorAll('[data-webdmitriev-map]').forEach(initMap);
+		document.querySelectorAll('[data-webdmitriev-map]').forEach(function (element) {
+			if (element.dataset.lazy === 'true') {
+				var trigger = element.querySelector('[data-webdmitriev-map-lazy]');
+
+				if (trigger) {
+					trigger.addEventListener('click', function () {
+						activateLazy(element, trigger);
+					});
+					return;
+				}
+			}
+
+			initMap(element);
+		});
 	}
 
 	if (document.readyState === 'loading') {

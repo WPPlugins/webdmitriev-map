@@ -31,6 +31,67 @@
 	display: none !important;
 }
 
+.webdmitriev-map__lazy {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 24px;
+	box-sizing: border-box;
+	border: 0;
+	border-radius: inherit;
+	background: #eef2f5;
+	color: #3c434a;
+	font-family: inherit;
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 160ms ease-out;
+}
+
+.webdmitriev-map__lazy:hover {
+	background: #e3e9ee;
+}
+
+.webdmitriev-map__lazy:focus-visible {
+	outline: 3px solid #0064e6;
+	outline-offset: -3px;
+}
+
+.webdmitriev-map__lazy-pin {
+	filter: drop-shadow(0 3px 3px rgba(20, 35, 50, 0.28));
+}
+
+.webdmitriev-map__lazy-title {
+	color: #1d2327;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.webdmitriev-map__lazy-action {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 18px;
+	border-radius: 8px;
+	background: #0064e6;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+	transition: background-color 160ms ease-out;
+}
+
+.webdmitriev-map__lazy:hover .webdmitriev-map__lazy-action {
+	background: #004da8;
+}
+
 .webdmitriev-map__noscript {
 	margin: 8px 0;
 }
@@ -132,7 +193,9 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.webdmitriev-map .leaflet-control-zoom a,
-	.webdmitriev-map .leaflet-popup-close-button {
+	.webdmitriev-map .leaflet-popup-close-button,
+	.webdmitriev-map__lazy,
+	.webdmitriev-map__lazy-action {
 		transition: none;
 	}
 }

@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.1
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,7 @@ Features:
 * Accessible marker, popup, controls, and map label.
 * Responsive layout and reduced-motion support.
 * Frontend assets load only when the map shortcode is present or rendered.
+* Optional privacy-friendly lazy loading: a placeholder is shown first, and OpenStreetMap tiles are requested only after a visitor clicks it. The placeholder button label is customizable.
 * English and Russian interface translations.
 * No tracking, embedded map advertising, user accounts, or API keys.
 
@@ -124,7 +125,7 @@ This plugin connects visitors' and administrators' browsers to the public OpenSt
 * Service: OpenStreetMap standard tile service.
 * Endpoint: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
 * Purpose: displaying raster map tiles in the administrator coordinate picker and on frontend pages that render the shortcode.
-* When requests occur: only when a map is displayed. No tiles are requested on frontend pages without the map.
+* When requests occur: only when a map is displayed. No tiles are requested on frontend pages without the map. When the optional lazy loading setting is enabled, tiles are requested only after a visitor clicks the map placeholder.
 * Data involved: requested tile coordinates and normal HTTP connection metadata, such as IP address and browser user agent, are processed by the service to deliver the tiles. The plugin does not send the configured location name, address, or destination link to this service.
 * API key or account: not required.
 
@@ -150,6 +151,12 @@ WebDmitriev Map stores the configured location details in the WordPress database
 When a map is displayed, the browser contacts OpenStreetMap to retrieve map tiles as described in the External services section. Site owners should include this third-party processing in their own privacy documentation where required.
 
 == Changelog ==
+
+= 2.5.0 =
+
+* Added optional lazy loading: the map renders as a placeholder and OpenStreetMap tiles are requested only after a visitor clicks it (privacy-friendly, GDPR-oriented).
+* The placeholder button label is customizable from the settings page; the default "Load map" is used when the field is empty.
+* The placeholder is fully keyboard accessible and respects reduced-motion preferences.
 
 = 2.4.1 =
 
@@ -210,6 +217,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.5.0 =
+
+Adds optional lazy loading with a customizable placeholder button. The current behavior is unchanged until the setting is enabled.
 
 = 2.4.1 =
 

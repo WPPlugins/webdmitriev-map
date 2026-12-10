@@ -60,6 +60,10 @@
 	margin-bottom: 0;
 }
 
+.webdmitriev-map-field--nested {
+	margin-top: 16px;
+}
+
 .webdmitriev-map-field label {
 	display: block;
 	margin-bottom: 4px;

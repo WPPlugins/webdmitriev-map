@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WebDmitriev Map 2.4.1\n"
+"Project-Id-Version: WebDmitriev Map 2.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webdmitriev-map/\n"
 "POT-Creation-Date: 2026-12-10 10:15+0800\n"
 "MIME-Version: 1.0\n"
@@ -280,5 +280,34 @@ msgstr ""
 
 #: webdmitriev-map.php
 msgid "Kiwi blocks"
+msgstr ""
+
+#. %s: location name.
+#: webdmitriev-map.php
+msgid "Load the interactive map: %s"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Load map"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Lazy loading"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Load the map only after a visitor clicks the placeholder"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Shows a privacy-friendly placeholder instead of the map. OpenStreetMap tiles are requested only when a visitor chooses to load the map."
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Button label"
+msgstr ""
+
+#: webdmitriev-map.php
+msgid "Text of the placeholder button. Leave empty to use the default \"Load map\"."
 msgstr ""
 
