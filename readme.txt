@@ -4,7 +4,7 @@ Tags: map, openstreetmap, leaflet, shortcode, location
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -151,6 +151,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 
 == Changelog ==
 
+= 2.4.1 =
+
+* Fixed the Gutenberg block not being selectable by clicking it in the editor: the block placeholder now uses the required block wrapper props, so click selection, the block toolbar, and keyboard navigation work as expected.
+
 = 2.4.0 =
 
 * Added a Gutenberg block with an editor placeholder, a kiwi mascot icon badge, height and zoom controls.
@@ -206,6 +210,10 @@ When a map is displayed, the browser contacts OpenStreetMap to retrieve map tile
 * Initial private release with one location, an interactive coordinate picker, and the `[clinic_map]` shortcode.
 
 == Upgrade Notice ==
+
+= 2.4.1 =
+
+Fixes block selection in the editor: the map block can now be selected by clicking it directly, without using the List View.
 
 = 2.4.0 =
 

@@ -9,6 +9,7 @@
 	var Fragment = wp.element.Fragment;
 	var __ = wp.i18n.__;
 	var InspectorControls = wp.blockEditor.InspectorControls;
+	var useBlockProps = wp.blockEditor.useBlockProps;
 	var PanelBody = wp.components.PanelBody;
 	var TextControl = wp.components.TextControl;
 	var SelectControl = wp.components.SelectControl;
@@ -81,6 +82,7 @@
 		edit: function (props) {
 			var attributes = props.attributes;
 			var setAttributes = props.setAttributes;
+			var blockProps = useBlockProps({ className: 'webdmitriev-map-block-placeholder' });
 
 			return el(Fragment, null,
 				el(InspectorControls, null,
@@ -134,7 +136,7 @@
 							: null
 					)
 				),
-				el('div', { className: 'webdmitriev-map-block-placeholder' },
+				el('div', blockProps,
 					pinSvg(40, 48),
 					el('span', { className: 'webdmitriev-map-block-placeholder__title' }, __('Kiwi Map', 'webdmitriev-map')),
 					el('span', { className: 'webdmitriev-map-block-placeholder__note' }, __('The live map is shown on the frontend.', 'webdmitriev-map'))
